@@ -6,8 +6,8 @@
 
 ## 2. Data files
 
-- [ ] 2.1 Add `data/retailers.json` with the four retailers (`id`, `name`, `domain`, `search`)
-- [ ] 2.2 Add an `internal/product` package with the retailer and product types, loading the whitelist, and checking a product (known retailers, whole-pence prices, at least one offer, a `checked` date)
+- [ ] 2.1 Add `data/retailers.json` with the retailers 1.1 showed Go can reach (`id`, `name`, `domain`, `search`)
+- [ ] 2.2 Add an `internal/product` package with the retailer and product types, loading the whitelist, and checking a product (each offer's `source` is `fetched` or `pasted`, a `fetched` offer's retailer is on the whitelist, whole-pence prices, at least one offer, a `checked` date)
 - [ ] 2.3 Test each check with a passing product and one failing case per rule
 
 ## 3. `shop-pop fetch`
@@ -33,8 +33,8 @@
 
 ## 6. `/shop-add` skill
 
-- [ ] 6.1 Write `.claude/skills/shop-add/SKILL.md`: take a link, `fetch` it, `search` each other whitelisted retailer, judge which candidates are the same product and size (EAN first, then name and size), and `fetch` each match
-- [ ] 6.2 Show me the matches with prices and how sure the skill is, save only the ones I confirm with `add`, and show the commit message `add` suggests, one product per commit
+- [ ] 6.1 Write `.claude/skills/shop-add/SKILL.md`: take a link and `fetch` it, or take text pasted from any shop's page and read the name, size, price and shop from it as a `pasted` offer (asking for anything missing), then `search` each whitelisted retailer, judge which candidates are the same product and size (EAN first, then name and size), and `fetch` each match
+- [ ] 6.2 Show me the matches with prices and how sure the skill is (or say no whitelisted retailer has it, and save the pasted offer alone), save only the ones I confirm with `add`, and show the commit message `add` suggests, one product per commit
 - [ ] 6.3 Use a web search limited to a retailer's domain when 1.2 picked the fallback for it
 - [ ] 6.4 Add `docs/shop-add.md` with its header and columns, and declare it as `metadata.verdict-log` in the skill's front matter
 - [ ] 6.5 Log one line per proposed match, accepted or rejected, and ask me for a short reason when I reject one
@@ -45,5 +45,5 @@
 
 - [ ] 7.1 Add an Astro content collection that reads `../data/products/*.json` with the `glob()` loader and a schema matching the product file
 - [ ] 7.2 Add a `cheapestOffer` function in `website/src/lib/` and test it with Vitest, including a tie and a single offer
-- [ ] 7.3 Replace the placeholder `index.astro` with the product list: name, each offer's retailer, price in pounds, checked date and link, with the cheapest marked
+- [ ] 7.3 Replace the placeholder `index.astro` with the product list: name, each offer's retailer, price in pounds, checked date and link, with the cheapest marked, `pasted` offers marked "not checked", and "no price comparison available" on a product with no `fetched` offers
 - [ ] 7.4 Check `just lint`, `just test` and `just build` pass, and the page shows the product from 6.7

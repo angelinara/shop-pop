@@ -4,14 +4,17 @@ shop-pop is a scaffold: a placeholder Go binary (`cmd/shop-pop`), a placeholder
 package (`internal/greet`) and a one-page Astro site (`website/`). This change makes
 it a curated collection of products I like, each priced at the retailers I trust.
 
-The flow starts in a shop. I see a product in Boots, find it on boots.com, and give
-its link to the `/shop-add` skill. The skill finds the same product at the other
-whitelisted retailers, I confirm the matches, and the product is saved. The site is
-static, so the collection is built into it.
+The flow starts in a shop. I see a product, for example in Boots, and give the
+`/shop-add` skill either a link to it or a block of text about it. The text can come
+from any shop, even one that blocks automated requests (Boots, Amazon): I select
+the whole page with Cmd+A, copy it with Cmd+C, and paste it. The skill finds the same
+product at the whitelisted retailers, I confirm the matches, and the product is
+saved. The site is static, so the collection is built into it.
 
 ```
-/shop-add <url>
-   ├─▶ shop-pop fetch <url>                  name, size, price, EAN
+/shop-add <url or text>
+   ├─▶ shop-pop fetch <url>                  link: name, size, price, EAN
+   ├─  Claude reads the text                 text: name, size, price, retailer
    ├─▶ shop-pop search <retailer> "<name>"   per whitelisted retailer → links
    ├─  Claude: same product and size?        judgment
    ├─▶ shop-pop fetch <candidate>            price per match
@@ -24,14 +27,16 @@ static, so the collection is built into it.
 ## Goals / Non-Goals
 
 **Goals:**
-- Add a product from one link, with offers from the other whitelisted retailers.
-- Show every product with its offers and the cheapest one marked.
+- Add a product from one link or one block of pasted text, from any shop, with
+  offers from the whitelisted retailers.
+- Show every product with its offers and the cheapest one marked, and say clearly
+  when a price can't be checked or a product can't be compared.
 - Keep the skill to reasoning, and put fetching, searching and file writing in Go.
 - Keep the site static, with no server and no database.
 
 **Non-Goals:**
 - Tags, discount codes, automatic price refresh, price history and services.
-- Retailers outside the whitelist.
+- Searching, fetching or refreshing shops outside the whitelist.
 - Delivery costs, member prices and price per ml. "Cheapest" means the lowest
   listed price.
 - A way for anyone other than me to add products.
@@ -75,19 +80,33 @@ the site use it.
   "offers": [
     {
       "retailer": "boots",
+      "source": "pasted",
       "url": "https://www.boots.com/...",
       "pricePence": 1100,
+      "checked": "2026-12-01"
+    },
+    {
+      "retailer": "lookfantastic",
+      "source": "fetched",
+      "url": "https://www.lookfantastic.com/p/...",
+      "pricePence": 960,
       "checked": "2026-12-01"
     }
   ]
 }
 ```
 
+- The whitelist holds only shops the Go helpers can reach. The fetch test (task
+  1.1) found three: Lookfantastic, Cult Beauty and ASOS. Boots blocks automated
+  requests, so it's not on the whitelist. A shop is added only once `fetch` and
+  `search` are shown to work on it.
+- Each offer has a `source`. `fetched` means `fetch` read the price, and the
+  retailer must be an `id` in the whitelist. `pasted` means the price came from my
+  text, and the retailer can be any shop. `add` checks both rules.
+- `foundAt` can be any shop.
 - Prices are whole pence, so comparing them never hits floating-point rounding.
   The site formats them as pounds.
 - `ean` is optional, because not every page gives one.
-- Every `retailer` and `foundAt` must be an `id` in the whitelist, and `add` checks
-  this.
 - The slug comes from the product name. If that file already exists, `add`
   updates it: each offer it was given replaces the saved offer for the same
   retailer, and offers for other retailers stay as they are. This is how prices
@@ -100,6 +119,14 @@ exit code. Then the skill can chain commands without parsing prose.
 - `search <retailer> <query>` prints up to five `{name, url}` candidates.
 - `add` reads a product as JSON on stdin, checks it, and writes the file, or
   updates the existing one (see Decision 2).
+
+Reading a block of text is also the skill's job, with no Go helper. Claude picks out
+the name, size, price and shop, and asks me for anything missing. That shop's offer
+is saved with `source: "pasted"`, with the link if I gave one. This is how a shop
+outside the whitelist, such as Boots or Amazon, gets an offer.
+
+When no whitelisted retailer sells the product, the skill says so and still saves
+it, with only the pasted offer.
 
 Matching is the skill's job. A shared EAN is strong evidence of a match. Without
 one, Claude compares the name and size and says how sure it is, and I confirm every
@@ -123,7 +150,8 @@ search limited to that retailer's domain, then runs `fetch` on the results.
 **6. "Cheapest" is worked out at build time in a tested TypeScript function.**
 A function in `website/src/lib/` picks the offer with the lowest `pricePence`, and
 Vitest tests it. The page shows each offer's `checked` date, so it's clear how old
-a price is.
+a price is. It also marks a `pasted` offer as "from your paste, not checked", and a
+product with no `fetched` offers as "no price comparison available".
 
 **7. One commit per product added or updated, with a readable message.**
 Git history is only as useful as the commits, so each product change gets its own

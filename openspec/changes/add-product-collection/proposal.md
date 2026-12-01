@@ -8,8 +8,9 @@ one. Today shop-pop is an empty scaffold.
 
 ## What Changes
 
-- Add a retailer whitelist, `data/retailers.json`, holding the four starting
-  retailers (Boots, Lookfantastic, ASOS, Cult Beauty) and how to search each one.
+- Add a retailer whitelist, `data/retailers.json`, holding only the shops the Go
+  helpers can reach (Lookfantastic, Cult Beauty and ASOS to start) and how to
+  search each one.
 - Add one JSON file per product in `data/products/`, holding the product, the
   retailer where I found it, and an offer (retailer, link, price, date checked) for
   each retailer that sells it.
@@ -17,7 +18,9 @@ one. Today shop-pop is an empty scaffold.
   `fetch <url>` reads a product page, `search <retailer> <query>` lists candidate
   links on a retailer, and `add` checks a product and writes its file, or updates
   the prices in an existing one.
-- Add a `/shop-add` Claude Code skill. Given a product link, it runs the helpers,
+- Add a `/shop-add` Claude Code skill. Given a product link, or text pasted from
+  any shop's page (including shops such as Boots or Amazon that block automated
+  requests), it runs the helpers,
   judges which search results are the same product and size, asks me to confirm,
   and saves the product. Running it again on a saved product updates its prices,
   and git keeps the earlier ones.
