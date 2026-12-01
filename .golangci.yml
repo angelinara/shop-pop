@@ -1,0 +1,41 @@
+version: "2"
+linters:
+  default: all
+  disable:
+    - cyclop # function cyclomatic complexity
+    - depguard # import allow/deny lists
+    - dupl # duplicated code blocks
+    - err113 # static sentinel errors instead of inline ones
+    - exhaustruct # struct literals must set every field
+    - exhaustruct_v5 # struct literals must set every field
+    - funlen # function length
+    - gochecknoglobals # package-level variables
+    - gocognit # function cognitive complexity
+    - goconst # repeated strings that could be constants
+    - gomodguard # deprecated, replaced by gomodguard_v2
+    - godot # comments end with a period
+    - lll # line length
+    - mnd # magic numbers
+    - nlreturn # blank line before return
+    - paralleltest # tests call t.Parallel
+    - testpackage # tests in a separate _test package
+    - varnamelen # short variable names
+    - wsl # whitespace and blank-line rules
+    - wsl_v5 # whitespace and blank-line rules
+  exclusions:
+    rules:
+      - path: cmd/ # CLIs print their output
+        linters: [forbidigo]
+  settings:
+    forbidigo:
+      forbid:
+        - pattern: ^(fmt\.Print(|f|ln)|print|println)$
+          msg: print from cmd/, or write to an io.Writer
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment # reorders struct fields to save a few bytes
+# fail lint on unformatted Go; fix with go fmt
+formatters:
+  enable:
+    - gofmt
