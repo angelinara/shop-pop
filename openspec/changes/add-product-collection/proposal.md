@@ -15,10 +15,15 @@ one. Today shop-pop is an empty scaffold.
   each retailer that sells it.
 - Turn the `shop-pop` Go binary into three helper commands for the skill:
   `fetch <url>` reads a product page, `search <retailer> <query>` lists candidate
-  links on a retailer, and `add` checks a product and writes its file.
+  links on a retailer, and `add` checks a product and writes its file, or updates
+  the prices in an existing one.
 - Add a `/shop-add` Claude Code skill. Given a product link, it runs the helpers,
   judges which search results are the same product and size, asks me to confirm,
-  and saves the product. The skill does the reasoning and the Go helpers do the
+  and saves the product. Running it again on a saved product updates its prices,
+  and git keeps the earlier ones.
+- Log every match I confirm or reject, with my reason for each rejection, in
+  `docs/shop-add.md`. My `distill` skill can turn that log into lessons the skill
+  reads on its next runs, so its matching improves over time. The skill does the reasoning and the Go helpers do the
   work.
 - Replace the placeholder site page with a list of the products, each showing its
   offers with the cheapest one marked and a link to buy from each retailer. The
@@ -42,7 +47,7 @@ None.
 ## Impact
 
 - New files: `data/retailers.json`, `data/products/*.json`,
-  `.claude/skills/shop-add/SKILL.md`, and Go packages under `internal/` for
+  `.claude/skills/shop-add/SKILL.md`, the verdict log `docs/shop-add.md`, and Go packages under `internal/` for
   fetching, searching and the product files.
 - Changed files: `cmd/shop-pop/main.go` (subcommands), `website/src/pages/index.astro`
   (product list), and a new Astro content collection that reads `data/products/`.

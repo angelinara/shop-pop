@@ -26,20 +26,24 @@
 ## 5. `shop-pop add`
 
 - [ ] 5.1 Make `add` read a product as JSON on stdin, check it, make the slug from the name, and write `data/products/<slug>.json`
-- [ ] 5.2 Refuse to overwrite an existing product file
-- [ ] 5.3 Test the slug, the overwrite refusal, and that a failing product writes nothing
-- [ ] 5.4 Remove `internal/greet` and the placeholder output
+- [ ] 5.2 When the product file already exists, replace the saved offer for each retailer given and keep the other retailers' offers
+- [ ] 5.3 Test the slug, a new product, an update that replaces one retailer's offer and keeps another's, and that a failing product writes nothing
+- [ ] 5.4 Print the suggested commit message after writing (`data: add`, `data: update` with one `retailer old -> new` line per changed price, or `data: recheck`), and test all three
+- [ ] 5.5 Remove `internal/greet` and the placeholder output
 
 ## 6. `/shop-add` skill
 
 - [ ] 6.1 Write `.claude/skills/shop-add/SKILL.md`: take a link, `fetch` it, `search` each other whitelisted retailer, judge which candidates are the same product and size (EAN first, then name and size), and `fetch` each match
-- [ ] 6.2 Show me the matches with prices and how sure the skill is, and save only the ones I confirm, with `add`
+- [ ] 6.2 Show me the matches with prices and how sure the skill is, save only the ones I confirm with `add`, and show the commit message `add` suggests, one product per commit
 - [ ] 6.3 Use a web search limited to a retailer's domain when 1.2 picked the fallback for it
-- [ ] 6.4 Add one real product end to end and check its file
+- [ ] 6.4 Add `docs/shop-add.md` with its header and columns, and declare it as `metadata.verdict-log` in the skill's front matter
+- [ ] 6.5 Log one line per proposed match, accepted or rejected, and ask me for a short reason when I reject one
+- [ ] 6.6 Read `.claude/skills/shop-add/memory.md` at the start of each run, if it exists
+- [ ] 6.7 Add one real product end to end, rejecting at least one match, and check its product file and log lines
 
 ## 7. Site page
 
 - [ ] 7.1 Add an Astro content collection that reads `../data/products/*.json` with the `glob()` loader and a schema matching the product file
 - [ ] 7.2 Add a `cheapestOffer` function in `website/src/lib/` and test it with Vitest, including a tie and a single offer
 - [ ] 7.3 Replace the placeholder `index.astro` with the product list: name, each offer's retailer, price in pounds, checked date and link, with the cheapest marked
-- [ ] 7.4 Check `just lint`, `just test` and `just build` pass, and the page shows the product from 6.4
+- [ ] 7.4 Check `just lint`, `just test` and `just build` pass, and the page shows the product from 6.7
