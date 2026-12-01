@@ -213,13 +213,15 @@ network.
 
 ## Risks / Trade-offs
 
-- **Retailers block plain HTTP requests or render pages with JavaScript.** → The
-  first task fetches a product page and a search page from each of the four
-  retailers before anything else is built. The results decide whether the
-  structured data approach and the web-search fallback are enough.
-- **A product page has no structured data, or lists several sizes.** → `fetch`
-  fails clearly, naming what is missing. The skill tells me and leaves that offer
-  out, rather than guessing.
+- **Retailers block plain HTTP requests.** → The fetch test (task 1.1) found Boots
+  blocks them, so it's off the whitelist and gets offers from pasted text. ASOS
+  rejects Go's default User-Agent, so the helpers send a browser User-Agent.
+- **A page lists several sizes.** → Lookfantastic and Cult Beauty put every size in
+  one page, as separate offers. `fetch` picks the offer whose `sku` matches the
+  URL's product or `variation` number, never the first one.
+- **A product page has no structured data or no price.** → `fetch` fails clearly,
+  naming what is missing. The skill tells me and leaves that offer out, rather
+  than guessing.
 - **Prices go stale.** → Each offer shows its `checked` date. Re-running
   `/shop-add` on the product updates its offers through `add`. An automatic
   refresh is out of scope here.
@@ -235,7 +237,32 @@ network.
 
 ## Open Questions
 
-- Do all four retailers return their structured product data to a plain request?
-  The first task answers this.
 - Should an out-of-stock offer be saved with a flag, or left out? This change
   leaves it out.
+
+### Answered: can Go read each retailer? (task 1.1, 2026-12-01)
+
+Tested with La Roche-Posay Cicaplast Balm B5 40ml (ASOS doesn't sell it, so ASOS
+used a Dr. Jart+ cleanser). Each page was requested with Go's default User-Agent
+and with a browser one.
+
+| Retailer | Product page | Search page | Decision |
+|---|---|---|---|
+| Lookfantastic | ✅ JSON-LD `Product` with one `Offer` per size | ✅ product links in the HTML | whitelist, use `search` |
+| Cult Beauty | ✅ same as Lookfantastic, same product numbers | ✅ product links in the HTML | whitelist, use `search` |
+| ASOS | ⚠️ browser User-Agent only. JSON-LD `Product` has no `Offer`; the price is in ASOS's own JSON (`"price":{"current":{"value":24}}`) | ⚠️ browser User-Agent only, product links in the HTML | whitelist, use `search` |
+| Boots | ❌ bot wall ("Pardon Our Interruption") with both User-Agents | ❌ blocked, or the connection dropped | not on the whitelist, pasted text only |
+
+What this means for the build:
+- No retailer needs the web-search fallback. The three whitelisted shops all
+  return product links from `search`.
+- `fetch` sends a browser User-Agent, and picks the offer for the size in the URL.
+  The first offer on the Lookfantastic page was the 100ml (£16.39), while the 40ml
+  was £11.
+- `fetch` needs one extra rule for ASOS, reading its own price JSON when the
+  JSON-LD has no `Offer`.
+- Every product page has an EAN, but not in the JSON-LD. Lookfantastic and Cult
+  Beauty have one `"barcode"` per size, and ASOS has an `"ean"`. `fetch` reads it
+  from there, so EAN matching still works.
+- Lookfantastic and Cult Beauty share product numbers (13938507 on both), which
+  is a strong match signal between those two.
