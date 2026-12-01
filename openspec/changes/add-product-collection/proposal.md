@@ -1,0 +1,51 @@
+## Why
+
+Seeing a product in a shop such as Boots is often what makes me want it, but the
+same product is usually cheaper at an online retailer such as Lookfantastic, ASOS
+or Cult Beauty. I want a curated collection of the products I like, where each
+product shows its price at every retailer I trust, so I can buy from the cheapest
+one. Today shop-pop is an empty scaffold.
+
+## What Changes
+
+- Add a retailer whitelist, `data/retailers.json`, holding the four starting
+  retailers (Boots, Lookfantastic, ASOS, Cult Beauty) and how to search each one.
+- Add one JSON file per product in `data/products/`, holding the product, the
+  retailer where I found it, and an offer (retailer, link, price, date checked) for
+  each retailer that sells it.
+- Turn the `shop-pop` Go binary into three helper commands for the skill:
+  `fetch <url>` reads a product page, `search <retailer> <query>` lists candidate
+  links on a retailer, and `add` checks a product and writes its file.
+- Add a `/shop-add` Claude Code skill. Given a product link, it runs the helpers,
+  judges which search results are the same product and size, asks me to confirm,
+  and saves the product. The skill does the reasoning and the Go helpers do the
+  work.
+- Replace the placeholder site page with a list of the products, each showing its
+  offers with the cheapest one marked and a link to buy from each retailer. The
+  data is built into the static site.
+- Remove the `internal/greet` placeholder package.
+
+Not in this change: tags, discount codes, automatic price refresh, price history,
+and services.
+
+## Capabilities
+
+### New Capabilities
+
+None. This change sets `skip_specs` and adds no spec. The data files, the helper
+commands, the skill and the site page are set out in the design and tasks.
+
+### Modified Capabilities
+
+None.
+
+## Impact
+
+- New files: `data/retailers.json`, `data/products/*.json`,
+  `.claude/skills/shop-add/SKILL.md`, and Go packages under `internal/` for
+  fetching, searching and the product files.
+- Changed files: `cmd/shop-pop/main.go` (subcommands), `website/src/pages/index.astro`
+  (product list), and a new Astro content collection that reads `data/products/`.
+- Removed: `internal/greet`.
+- External: the helpers make plain HTTP requests to the whitelisted retailers'
+  websites. No new services or accounts.
