@@ -2,7 +2,7 @@
 
 - [x] 1.1 Fetch one product page and one search page from each of Boots, Lookfantastic, ASOS and Cult Beauty with a plain Go HTTP request, and record for each whether it returns the page, schema.org `Product`/`Offer` JSON-LD, and product links in the search results
 - [x] 1.2 Write the results in the design's Open Questions, and pick search or the web-search fallback for each retailer
-- [ ] 1.3 Save the fetched pages to `testdata/` for the helper tests
+- [x] 1.3 Save the fetched pages to `testdata/` for the helper tests
 
 ## 2. Data files
 
