@@ -1,0 +1,20 @@
+[
+  {
+    "id": "lookfantastic",
+    "name": "Lookfantastic",
+    "domain": "www.lookfantastic.com",
+    "search": "https://www.lookfantastic.com/search?q={query}"
+  },
+  {
+    "id": "cultbeauty",
+    "name": "Cult Beauty",
+    "domain": "www.cultbeauty.co.uk",
+    "search": "https://www.cultbeauty.co.uk/search?q={query}"
+  },
+  {
+    "id": "asos",
+    "name": "ASOS",
+    "domain": "www.asos.com",
+    "search": "https://www.asos.com/search/?q={query}"
+  }
+]
