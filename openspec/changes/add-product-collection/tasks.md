@@ -7,8 +7,8 @@
 ## 2. Data files
 
 - [x] 2.1 Add `data/retailers.json` with the retailers 1.1 showed Go can reach (`id`, `name`, `domain`, `search`)
-- [ ] 2.2 Add an `internal/product` package with the retailer and product types, loading the whitelist, and checking a product (each offer's `source` is `fetched` or `pasted`, a `fetched` offer's retailer is on the whitelist, whole-pence prices, at least one offer, a `checked` date)
-- [ ] 2.3 Test each check with a passing product and one failing case per rule
+- [x] 2.2 Add an `internal/product` package with the retailer and product types, loading the whitelist, and checking a product (each offer's `source` is `fetched` or `pasted`, a `fetched` offer's retailer is on the whitelist, whole-pence prices, at least one offer, a `checked` date)
+- [x] 2.3 Test each check with a passing product and one failing case per rule
 
 ## 3. `shop-pop fetch`
 

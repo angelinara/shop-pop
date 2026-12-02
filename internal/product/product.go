@@ -1,0 +1,129 @@
+// Package product holds the retailer whitelist and the product files, and checks
+// that a product is valid before it is saved.
+package product
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"time"
+)
+
+// Retailer is a shop the Go helpers can reach, from data/retailers.json.
+type Retailer struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Domain string `json:"domain"`
+	Search string `json:"search"` // search URL with {query} in place of the search words
+}
+
+// Source says where an offer's price came from.
+type Source string
+
+const (
+	// Fetched means `shop-pop fetch` read the price from the retailer's page.
+	Fetched Source = "fetched"
+	// Pasted means the price came from text I pasted, from any shop.
+	Pasted Source = "pasted"
+)
+
+// Offer is one shop's price for a product.
+type Offer struct {
+	Retailer   string `json:"retailer"`
+	Source     Source `json:"source"`
+	URL        string `json:"url,omitempty"`
+	PricePence int    `json:"pricePence"`
+	Checked    string `json:"checked"` // date the price was read, as 2006-01-02
+}
+
+// Product is one file in data/products/.
+type Product struct {
+	Name    string  `json:"name"`
+	EAN     string  `json:"ean,omitempty"`
+	FoundAt string  `json:"foundAt"`
+	Offers  []Offer `json:"offers"`
+}
+
+// LoadRetailers reads the whitelist from path.
+func LoadRetailers(path string) ([]Retailer, error) {
+	data, err := os.ReadFile(path) //nolint:gosec // path is the repo's own whitelist
+	if err != nil {
+		return nil, fmt.Errorf("read retailers: %w", err)
+	}
+
+	var retailers []Retailer
+
+	err = json.Unmarshal(data, &retailers)
+	if err != nil {
+		return nil, fmt.Errorf("parse retailers %s: %w", path, err)
+	}
+
+	return retailers, nil
+}
+
+// Check returns every problem with p, joined into one error, or nil if p is valid.
+// retailers is the whitelist that a fetched offer's retailer must be on.
+func (p Product) Check(retailers []Retailer) error {
+	known := make(map[string]bool, len(retailers))
+	for _, r := range retailers {
+		known[r.ID] = true
+	}
+
+	var errs []error
+
+	if p.Name == "" {
+		errs = append(errs, errors.New("name is empty"))
+	}
+
+	if p.FoundAt == "" {
+		errs = append(errs, errors.New("foundAt is empty"))
+	}
+
+	if len(p.Offers) == 0 {
+		errs = append(errs, errors.New("no offers"))
+	}
+
+	seen := make(map[string]bool, len(p.Offers))
+
+	for i, o := range p.Offers {
+		errs = append(errs, checkOffer(i, o, known, seen)...)
+	}
+
+	return errors.Join(errs...)
+}
+
+func checkOffer(i int, o Offer, known, seen map[string]bool) []error {
+	var errs []error
+
+	where := fmt.Sprintf("offer %d (%s)", i+1, o.Retailer)
+
+	if o.Retailer == "" {
+		errs = append(errs, fmt.Errorf("%s: retailer is empty", where))
+	} else if seen[o.Retailer] {
+		errs = append(errs, fmt.Errorf("%s: more than one offer for this retailer", where))
+	}
+
+	seen[o.Retailer] = true
+
+	switch o.Source {
+	case Fetched:
+		if !known[o.Retailer] {
+			errs = append(errs, fmt.Errorf("%s: fetched from a retailer not on the whitelist", where))
+		}
+	case Pasted:
+	default:
+		errs = append(errs, fmt.Errorf("%s: source %q is not %q or %q", where, o.Source, Fetched, Pasted))
+	}
+
+	if o.PricePence <= 0 {
+		errs = append(errs, fmt.Errorf("%s: pricePence %d is not a positive number of pence", where, o.PricePence))
+	}
+
+	_, err := time.Parse(time.DateOnly, o.Checked)
+	if err != nil {
+		errs = append(errs, fmt.Errorf("%s: checked %q is not a date like 2026-12-01", where, o.Checked))
+	}
+
+	return errs
+}
