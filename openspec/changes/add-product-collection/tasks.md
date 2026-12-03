@@ -1,49 +1,46 @@
-## 1. Fetch test
+## 1. Research
 
-- [x] 1.1 Fetch one product page and one search page from each of Boots, Lookfantastic, ASOS and Cult Beauty with a plain Go HTTP request, and record for each whether it returns the page, schema.org `Product`/`Offer` JSON-LD, and product links in the search results
-- [x] 1.2 Write the results in the design's Open Questions, and pick search or the web-search fallback for each retailer
-- [x] 1.3 Save the fetched pages to `testdata/` for the helper tests
+- [x] 1.1 Test which shops a plain Go request can read, on a product page and a search page each, and record what their JSON-LD gives in the design's Research section
+- [x] 1.2 Save a product page and a search page from each whitelisted shop, and Boots' bot wall, to `testdata/`, with the shops' page keys redacted
 
-## 2. Data files
+## 2. Data
 
-- [x] 2.1 Add `data/retailers.json` with the retailers 1.1 showed Go can reach (`id`, `name`, `domain`, `search`)
-- [x] 2.2 Add an `internal/product` package with the retailer and product types, loading the whitelist, and checking a product (each offer's `source` is `fetched` or `pasted`, a `fetched` offer's retailer is on the whitelist, whole-pence prices, at least one offer, a `checked` date)
-- [x] 2.3 Test each check with a passing product and one failing case per rule
+- [x] 2.1 Add `data/retailers.json` with the shops 1.1 showed Go can reach (`id`, `name`, `domain`, `search`)
+- [x] 2.2 Add an `internal/product` package with the retailer and product types, loading the whitelist, and checking a product, with a test per check
+- [ ] 2.3 Update the checks to the design: `source` is `screenshot` or `fetched`, a `fetched` offer needs a `url` and a whitelisted retailer, and `pricePence` is optional but positive when present; test each change
+- [ ] 2.4 Make the whitelist test load a small file of its own, so adding a shop doesn't break it
 
 ## 3. `shop-pop fetch`
 
-- [ ] 3.1 Add an `internal/fetch` package that reads the JSON-LD `Product` and `Offer` from a page and returns name, size, price in pence, EAN and URL
-- [ ] 3.2 Fail with a clear error when the page has no product data or no price
-- [ ] 3.3 Test against the saved pages from 1.3, checking the exact values
-- [ ] 3.4 Wire `fetch <url>` into `cmd/shop-pop`, printing the result as JSON
+- [x] 3.1 Add an `internal/fetch` package that downloads a page with a browser User-Agent and returns only its JSON-LD blocks, failing when none is a `Product` or `ProductGroup`, tested against the saved pages
+- [ ] 3.2 Wire `fetch <url>` into `cmd/shop-pop`, printing `{url, jsonld}` as JSON, with errors on stderr and a non-zero exit
 
 ## 4. `shop-pop search`
 
-- [ ] 4.1 Add an `internal/search` package that fills a retailer's `search` URL and returns up to five product links on its domain
-- [ ] 4.2 Test against the saved search pages from 1.3
-- [ ] 4.3 Wire `search <retailer> <query>` into `cmd/shop-pop`, failing on a retailer that isn't in the whitelist
+- [ ] 4.1 Add an `internal/search` package that fills a shop's `search` URL, downloads the page, and returns up to ten `{name, url}` links on the shop's domain whose link text shares words with the query, best overlap first
+- [ ] 4.2 Test against the saved search pages that the known product link is among the results
+- [ ] 4.3 Wire `search <retailer> <query>` into `cmd/shop-pop`, failing on a shop that isn't on the whitelist
 
 ## 5. `shop-pop add`
 
 - [ ] 5.1 Make `add` read a product as JSON on stdin, check it, make the slug from the name, and write `data/products/<slug>.json`
-- [ ] 5.2 When the product file already exists, replace the saved offer for each retailer given and keep the other retailers' offers
-- [ ] 5.3 Test the slug, a new product, an update that replaces one retailer's offer and keeps another's, and that a failing product writes nothing
-- [ ] 5.4 Print the suggested commit message after writing (`data: add`, `data: update` with one `retailer old -> new` line per changed price, or `data: recheck`), and test all three
+- [ ] 5.2 When the file exists, replace the saved offer for each shop given and keep the other shops' offers
+- [ ] 5.3 Print the suggested commit message: `data: add`, `data: update` with one `shop old -> new` line per changed price, or `data: recheck`
+- [ ] 5.4 Test a new product, an update, a recheck, and that a failing product writes nothing
 - [ ] 5.5 Remove `internal/greet` and the placeholder output
 
 ## 6. `/shop-add` skill
 
-- [ ] 6.1 Write `.claude/skills/shop-add/SKILL.md`: take a link and `fetch` it, or take text pasted from any shop's page and read the name, size, price and shop from it as a `pasted` offer (asking for anything missing), then `search` each whitelisted retailer, judge which candidates are the same product and size (EAN first, then name and size), and `fetch` each match
-- [ ] 6.2 Show me the matches with prices and how sure the skill is (or say no whitelisted retailer has it, and save the pasted offer alone), save only the ones I confirm with `add`, and show the commit message `add` suggests, one product per commit
-- [ ] 6.3 Use a web search limited to a retailer's domain when 1.2 picked the fallback for it
-- [ ] 6.4 Add `docs/shop-add.md` with its header and columns, and declare it as `metadata.verdict-log` in the skill's front matter
-- [ ] 6.5 Log one line per proposed match, accepted or rejected, and ask me for a short reason when I reject one
-- [ ] 6.6 Read `.claude/skills/shop-add/memory.md` at the start of each run, if it exists
-- [ ] 6.7 Add one real product end to end, rejecting at least one match, and check its product file and log lines
+- [ ] 6.1 Write `.claude/skills/shop-add/SKILL.md`: take one or more screenshots of one product and read the name, size, price and shop from them as a `screenshot` offer, asking for anything it can't read
+- [ ] 6.2 `search` each whitelisted shop, judge which candidates are the same product and size, and `fetch` each match, keeping its link and whichever JSON-LD fields it has for the variant the URL points to
+- [ ] 6.3 Show me the matches with how sure the skill is, save the ones I confirm with `add`, and show the commit message `add` suggests
+- [ ] 6.4 Add `docs/shop-add.md` with its header and columns, declare it as `metadata.verdict-log`, log one line per proposed match, and ask me for a reason when I reject one
+- [ ] 6.5 Read `.claude/skills/shop-add/memory.md` at the start of each run, if it exists
+- [ ] 6.6 Add one real product end to end, rejecting at least one match, and check its file and log lines
 
-## 7. Site page
+## 7. Site
 
-- [ ] 7.1 Add an Astro content collection that reads `../data/products/*.json` with the `glob()` loader and a schema matching the product file
-- [ ] 7.2 Add a `cheapestOffer` function in `website/src/lib/` and test it with Vitest, including a tie and a single offer
-- [ ] 7.3 Replace the placeholder `index.astro` with the product list: name, each offer's retailer, price in pounds, checked date and link, with the cheapest marked, `pasted` offers marked "not checked", and "no price comparison available" on a product with no `fetched` offers
-- [ ] 7.4 Check `just lint`, `just test` and `just build` pass, and the page shows the product from 6.7
+- [ ] 7.1 Add an Astro content collection that reads `../data/products/*.json` with a schema matching the product file
+- [ ] 7.2 Add a `cheapestOffer` function in `website/src/lib/` and test it with Vitest, including a tie, a single offer, and offers with no price, which it skips
+- [ ] 7.3 Replace the placeholder `index.astro` with the collection: each offer's shop, price, checked date and link, the cheapest marked, "price not listed", "from your screenshot", and "no price comparison available" where they apply
+- [ ] 7.4 Check `just lint`, `just test` and `just build` pass, and the page shows the product from 6.6

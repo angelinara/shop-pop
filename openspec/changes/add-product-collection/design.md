@@ -1,24 +1,21 @@
 ## Context
 
-shop-pop is a scaffold: a placeholder Go binary (`cmd/shop-pop`), a placeholder
-package (`internal/greet`) and a one-page Astro site (`website/`). This change makes
-it a curated collection of products I like, each priced at the retailers I trust.
+shop-pop is a Go binary (`cmd/shop-pop`) and a one-page Astro site (`website/`).
+This change makes it a curated collection of products I like, each with its price at
+the shops I trust.
 
-The flow starts in a shop. I see a product, for example in Boots, and give the
-`/shop-add` skill either a link to it or a block of text about it. The text can come
-from any shop, even one that blocks automated requests (Boots, Amazon): I select
-the whole page with Cmd+A, copy it with Cmd+C, and paste it. The skill finds the same
-product at the whitelisted retailers, I confirm the matches, and the product is
+The flow starts in a shop. I see a product, for example in Boots, take one or more
+screenshots of its page, and give them to the `/shop-add` skill. The skill finds the
+same product at each whitelisted shop, I confirm the matches, and the product is
 saved. The site is static, so the collection is built into it.
 
 ```
-/shop-add <url or text>
-   ├─▶ shop-pop fetch <url>                  link: name, size, price, EAN
-   ├─  Claude reads the text                 text: name, size, price, retailer
-   ├─▶ shop-pop search <retailer> "<name>"   per whitelisted retailer → links
+/shop-add <screenshots of one product>
+   ├─  Claude reads the screenshots          name, size, price, shop
+   ├─▶ shop-pop search <retailer> "<name>"   per whitelisted shop → candidate links
    ├─  Claude: same product and size?        judgment
-   ├─▶ shop-pop fetch <candidate>            price per match
-   ├─  I confirm the matches
+   ├─▶ shop-pop fetch <candidate>            JSON-LD: price, EAN, name, if present
+   ├─  I confirm the matches                 each verdict logged for distill
    └─▶ shop-pop add                          writes or updates data/products/<slug>.json
                                                     │
                           Astro build ◀─────────────┘  static page, cheapest marked
@@ -27,37 +24,85 @@ saved. The site is static, so the collection is built into it.
 ## Goals / Non-Goals
 
 **Goals:**
-- Add a product from one link or one block of pasted text, from any shop, with
-  offers from the whitelisted retailers.
+- Add one product per run, from one or more screenshots of its page in any shop,
+  with an offer from each whitelisted shop that sells it.
+- Keep every offer's link, even when the shop gives nothing else.
 - Show every product with its offers and the cheapest one marked, and say clearly
-  when a price can't be checked or a product can't be compared.
-- Keep the skill to reasoning, and put fetching, searching and file writing in Go.
+  when a price is missing.
+- Keep the skill to reasoning, and put downloading, searching and file writing in
+  Go, with no code for any particular shop.
 - Keep the site static, with no server and no database.
 
 **Non-Goals:**
-- Tags, discount codes, automatic price refresh, price history and services.
-- Searching, fetching or refreshing shops outside the whitelist.
+- Tags, discount codes, automatic price refresh, price history on the site, and
+  services.
+- Searching or fetching shops outside the whitelist.
 - Delivery costs, member prices and price per ml. "Cheapest" means the lowest
   listed price.
 - A way for anyone other than me to add products.
 
 ## Decisions
 
-**1. Git is the data store, with one JSON file per product.**
+**1. Screenshots of one product are the only input.**
+I give `/shop-add` one or more screenshots of one product's page, for example one
+showing the price and one showing the sizes. Claude reads the name, size, price and
+shop from them, asking me for anything it can't read. A screenshot works for any
+shop, including ones that block automated requests, and needs no code to read.
+That shop's offer is saved with `source: "screenshot"`.
+- One product per run keeps the matches, the log and the commit about one product.
+  Several products per run can come later if one at a time feels slow.
+- *Alternative: a link.* The skill would have to download the page, which fails on
+  shops that block requests, such as Boots.
+- *Alternative: pasted page text.* It works for any shop, but it's long and messy,
+  and a screenshot is quicker to take.
+
+**2. The Go helpers have no code for any particular shop.**
+No helper matches a pattern that belongs to one shop, such as one shop's own JSON,
+query parameters or link format. Helpers read only web standards: schema.org
+JSON-LD, HTML links and plain HTTP. What a shop doesn't publish in those, the skill
+leaves empty.
+
+**3. `fetch` returns only JSON-LD.**
+Most shops describe their products in schema.org JSON-LD, the standard they publish
+for search engines, in `<script type="application/ld+json">` blocks. `fetch`
+downloads the page with a browser User-Agent and returns every valid block as
+written, as `{url, jsonld}`. It fails with "no product data on the page" when no
+block is a schema.org `Product` or `ProductGroup`, which is how a bot wall shows up.
+
+The skill reads whichever of the price, EAN and name the blocks hold, for the size
+or shade the URL points to, and leaves the rest empty. What each shop puts in its
+JSON-LD varies (see Research), and that's accepted rather than worked around.
+- *Alternative: read the fields in Go.* Tried. JSON-LD alone gave every size the
+  group's name and no barcode on Lookfantastic and Cult Beauty, and no price on
+  ASOS, so it needed per-shop patterns, which break silently when a shop changes.
+- *Alternative: JSON-LD plus the page's visible text.* Tried. It's 10 to 40KB per
+  page for the skill to read, and still had no ASOS price, which only appears once
+  the page's JavaScript runs.
+- *Alternative: screenshots of other shops in a headless browser.* Tested. It read
+  Lookfantastic and Space NK well, but ASOS answered "Access Denied", and it's heavy.
+
+**4. `search` returns links from each shop's own search page.**
+`search` fills the shop's `search` URL from the whitelist with the query, downloads
+the page with a browser User-Agent, and returns up to ten `{name, url}` candidates:
+links on the shop's domain whose link text shares words with the query, best
+overlap first. The skill decides which, if any, are the product.
+
+**5. The link is what matters most.**
+A `fetched` offer always has its link, from `search`. Its price is filled in when
+the shop's JSON-LD gives one and left out when it doesn't, as on ASOS. An offer
+with only a link still shows that the shop sells the product. I can fill in what's
+missing later by giving `/shop-add` a screenshot of that shop's page, which updates
+the offer.
+
+**6. Git is the data store, with one JSON file per product.**
 Products live in `data/products/<slug>.json` and the whitelist in
-`data/retailers.json`, committed to the repo. There is no database and no other
-store. The files hold only the current state, and git holds the history: every
-earlier price is in a past commit, and `git log -p` on a product file shows how
-its prices changed. Astro reads the files at build time.
-- *Alternative: SQLite.* It would still need an export to JSON for the static site,
+`data/retailers.json`, committed to the repo. The files hold only the current
+state, and git holds the history: `git log -p` on a product file shows how its
+prices changed. `data/` sits at the repo root because both the Go helpers and the
+site use it.
+- *Alternative: SQLite.* It would still need exporting to JSON for the static site,
   and its changes can't be read in a diff.
-- *Alternative: one `products.json`.* Every addition would touch the same file. One
-  file per product keeps diffs small.
-
-`data/` sits at the repo root, not in `website/`, because both the Go helpers and
-the site use it.
-
-**2. The file shapes.**
+- *Alternative: one `products.json`.* Every addition would touch the same file.
 
 ```json
 // data/retailers.json
@@ -72,197 +117,107 @@ the site use it.
 ```
 
 ```json
-// data/products/la-roche-posay-cicaplast-baume-b5-40ml.json
+// data/products/la-roche-posay-cicaplast-balm-b5-40ml.json
 {
-  "name": "La Roche-Posay Cicaplast Baume B5 40ml",
-  "ean": "3337875518567",
+  "name": "La Roche-Posay Cicaplast Balm B5 40ml",
+  "ean": "3337875816809",
   "foundAt": "boots",
   "offers": [
-    {
-      "retailer": "boots",
-      "source": "pasted",
-      "url": "https://www.boots.com/...",
-      "pricePence": 1100,
-      "checked": "2026-12-01"
-    },
-    {
-      "retailer": "lookfantastic",
-      "source": "fetched",
-      "url": "https://www.lookfantastic.com/p/...",
-      "pricePence": 960,
-      "checked": "2026-12-01"
-    }
+    { "retailer": "boots", "source": "screenshot", "pricePence": 1100, "checked": "2026-12-01" },
+    { "retailer": "lookfantastic", "source": "fetched", "url": "https://www.lookfantastic.com/p/...", "pricePence": 1100, "checked": "2026-12-01" },
+    { "retailer": "asos", "source": "fetched", "url": "https://www.asos.com/.../prd/...", "checked": "2026-12-01" }
   ]
 }
 ```
 
-- The whitelist holds only shops the Go helpers can reach. The fetch test (task
-  1.1) found three: Lookfantastic, Cult Beauty and ASOS. Boots blocks automated
-  requests, so it's not on the whitelist. A shop is added only once `fetch` and
-  `search` are shown to work on it.
-- Each offer has a `source`. `fetched` means `fetch` read the price, and the
-  retailer must be an `id` in the whitelist. `pasted` means the price came from my
-  text, and the retailer can be any shop. `add` checks both rules.
-- `foundAt` can be any shop.
-- Prices are whole pence, so comparing them never hits floating-point rounding.
-  The site formats them as pounds.
-- `ean` is optional, because not every page gives one.
-- The slug comes from the product name. If that file already exists, `add`
-  updates it: each offer it was given replaces the saved offer for the same
-  retailer, and offers for other retailers stay as they are. This is how prices
-  get refreshed, and git keeps every earlier price.
+- A `fetched` offer's retailer must be on the whitelist, and it must have a `url`.
+  A `screenshot` offer can be from any shop, and its `url` is optional.
+- `pricePence` is optional. When it's there, it's a positive whole number of pence,
+  so comparisons never hit floating-point rounding.
+- `ean` and `url` are optional, and `foundAt` can be any shop.
+- There's at most one offer per shop.
 
-**3. The helpers print JSON and the skill reasons over it.**
-Each command writes one JSON result to stdout and errors to stderr with a non-zero
-exit code. Then the skill can chain commands without parsing prose.
-- `fetch <url>` prints `{name, size, pricePence, ean, url}`.
-- `search <retailer> <query>` prints up to five `{name, url}` candidates.
-- `add` reads a product as JSON on stdin, checks it, and writes the file, or
-  updates the existing one (see Decision 2).
+**7. The helpers print JSON, and `add` writes or updates.**
+Each command prints one JSON result to stdout, and errors to stderr with a non-zero
+exit code, so the skill can chain them. `add` reads a product as JSON on stdin,
+checks it, makes the slug from the name, and writes the file. If the file exists,
+each offer it's given replaces the saved offer for that shop, and the other offers
+stay. This is how missing fields get filled in and prices refreshed.
 
-Reading a block of text is also the skill's job, with no Go helper. Claude picks out
-the name, size, price and shop, and asks me for anything missing. That shop's offer
-is saved with `source: "pasted"`, with the link if I gave one. This is how a shop
-outside the whitelist, such as Boots or Amazon, gets an offer.
-
-When no whitelisted retailer sells the product, the skill says so and still saves
-it, with only the pasted offer.
-
-Matching is the skill's job. A shared EAN is strong evidence of a match. Without
-one, Claude compares the name and size and says how sure it is, and I confirm every
-match before `add` runs.
-
-**4. `fetch` reads the page's structured product data.**
-Most retailer pages include schema.org `Product` and `Offer` data in a
-`<script type="application/ld+json">` block. `fetch` reads that block instead of
-the visible HTML, which changes far more often.
-- *Alternative: parse the visible HTML per retailer.* It's brittle and needs code
-  for each retailer.
-- *Alternative: a headless browser.* It's heavy, and it's only worth it if the
-  plain requests fail (see Risks).
-
-**5. `search` uses each retailer's own search page.**
-`search` fills the whitelist's `search` URL with the query, fetches the page, and
-returns links on the retailer's domain that look like product pages. If a
-retailer's search page only renders with JavaScript, the skill falls back to a web
-search limited to that retailer's domain, then runs `fetch` on the results.
-
-**6. "Cheapest" is worked out at build time in a tested TypeScript function.**
-A function in `website/src/lib/` picks the offer with the lowest `pricePence`, and
-Vitest tests it. The page shows each offer's `checked` date, so it's clear how old
-a price is. It also marks a `pasted` offer as "from your paste, not checked", and a
-product with no `fetched` offers as "no price comparison available".
-
-**7. One commit per product added or updated, with a readable message.**
-Git history is only as useful as the commits, so each product change gets its own
-commit, with a message that says what changed. `add` prints the suggested message,
-because it already knows the old and new prices. The skill shows it to me, and I
-commit.
+**8. One commit per product, with a message `add` suggests.**
+`add` prints the commit message, because it knows the old and new prices. The skill
+shows it to me, and I commit. Messages are plain ASCII:
 
 ```
-data: add la-roche-posay-cicaplast-baume-b5-40ml
+data: add la-roche-posay-cicaplast-balm-b5-40ml
 
-data: update la-roche-posay-cicaplast-baume-b5-40ml
+data: update la-roche-posay-cicaplast-balm-b5-40ml
 
-lookfantastic 9.60 -> 8.95
-asos 10.50 -> 10.00
+lookfantastic 11.00 -> 9.60
+asos none -> 10.00
 ```
 
-- The subject names the product. The body has one line per offer whose price
-  changed, so `git log --grep lookfantastic` finds every price change at that
-  retailer.
-- The message is ASCII only (`->` and no `£`), to match my commit rules.
-- When no price changed and only the `checked` dates moved, the message is
-  `data: recheck <slug>`, so price changes stand out from rechecks.
-- *Alternative: one commit for several products.* Fewer commits, but the history
-  can no longer say which product changed when.
+When only the `checked` dates moved, the message is `data: recheck <slug>`, so
+price changes stand out.
 
-**8. The skill logs every match verdict so it can learn.**
-Each match I confirm or reject is a lesson in what counts as the same product. The
-skill logs them in `docs/shop-add.md` and declares that file as
-`metadata.verdict-log` in its `SKILL.md`. Then my `distill` skill can turn the
+**9. The skill logs every match verdict, so it can learn.**
+The skill logs each match I confirm or reject in `docs/shop-add.md`, declared as
+`metadata.verdict-log` in its `SKILL.md`. When I reject a match, it asks for a short
+reason, because `distill` ignores rejections without one. `distill` turns the
 rejections into lessons in `.claude/skills/shop-add/memory.md`, which the skill
-reads at the start of each run.
+reads at the start of each run. The skill never edits `memory.md` itself.
 
 ```
-# shop-add
-
-Logged by /shop-add, newest first.
-
 Columns: date | product | retailer | candidate | confidence | status | reason
 
-- 2026-12-03 | la-roche-posay-cicaplast-baume-b5-40ml | asos | https://... | likely | rejected | 100ml, not 40ml
-- 2026-12-03 | la-roche-posay-cicaplast-baume-b5-40ml | cultbeauty | https://... | sure (EAN match) | accepted |
+- 2026-12-03 | la-roche-posay-cicaplast-balm-b5-40ml | johnlewis | https://... | likely | rejected | 100ml, not 40ml
 ```
 
-- There's one line per proposed match, whether it was accepted or rejected.
-- When I reject a match, the skill asks for a short reason, because `distill`
-  ignores rejections that don't give one.
-- The log is plain ASCII, like the `/improve` log, and is committed with the
-  product it belongs to.
-- The skill never edits `memory.md` itself. Only `distill` adds to it, and I review
-  that before committing.
-- *Alternative: improve the skill by editing `SKILL.md` by hand.* That works, but
-  the cases that led to each rule get lost, and there's no record to check a new
-  rule against.
+**10. The site works out "cheapest" at build time.**
+An Astro content collection reads `data/products/`. A tested TypeScript function in
+`website/src/lib/` picks the offer with the lowest price, skipping offers with
+none. The page shows each offer's shop, price, `checked` date and link. An offer
+with no price shows "price not listed" with its link, a `screenshot` offer is marked
+"from your screenshot", and a product with no `fetched` offers shows "no price
+comparison available".
 
-**9. The Go code uses the standard library plus `golang.org/x/net/html`.**
-`net/http` handles requests and `x/net/html` finds the JSON-LD blocks and the
-search links. Tests run against saved pages in `testdata/`, so they never touch the
-network.
+**11. Go uses the standard library plus `golang.org/x/net/html`.**
+`x/net/html` reads HTML reliably to find the JSON-LD blocks and the search links.
+Tests run against saved pages in `testdata/`, so they never touch the network.
 
 ## Risks / Trade-offs
 
-- **Retailers block plain HTTP requests.** → The fetch test (task 1.1) found Boots
-  blocks them, so it's off the whitelist and gets offers from pasted text. ASOS
-  rejects Go's default User-Agent, so the helpers send a browser User-Agent.
-- **A page lists several sizes.** → Lookfantastic and Cult Beauty put every size in
-  one page, as separate offers. `fetch` picks the offer whose `sku` matches the
-  URL's product or `variation` number, never the first one.
-- **A product page has no structured data or no price.** → `fetch` fails clearly,
-  naming what is missing. The skill tells me and leaves that offer out, rather
-  than guessing.
-- **Prices go stale.** → Each offer shows its `checked` date. Re-running
-  `/shop-add` on the product updates its offers through `add`. An automatic
-  refresh is out of scope here.
-- **Price history is only in git.** → Compare past prices with `git log -p` on the
-  product file, or search the commit messages (Decision 7). The site shows current
-  prices only.
-- **Several products committed together.** → The history gets coarser but nothing
-  is lost. The skill suggests one commit per product.
-- **Sale prices and RRPs.** → `fetch` records the price the page offers now, not
-  the RRP.
-- **A wrong match.** → I confirm every match before it is saved, and each
-  rejection with its reason teaches the skill through `distill` (Decision 8).
+- **A shop's JSON-LD has no price or EAN.** → The field stays empty and the offer
+  keeps its link. I can add it later from a screenshot. Without EANs, matching
+  relies on name and size, so I confirm every match.
+- **A page lists several sizes or shades.** → Lookfantastic, Cult Beauty and Space
+  NK put every variant in one page. The skill picks the one the URL points to, and
+  asks me when it can't tell.
+- **A shop blocks the helpers.** → `fetch` fails clearly, and the offer keeps its
+  link from `search`. A shop whose search page is blocked comes off the whitelist.
+- **A shop changes its pages.** → No helper depends on one shop's layout, only on
+  standards, so changes are much less likely to break anything.
+- **A wrong match.** → I confirm every match before it's saved, and rejections teach
+  the skill through `distill`.
+- **Prices go stale.** → Each offer shows its `checked` date. Running `/shop-add`
+  again updates the offers.
 
 ## Open Questions
 
-- Should an out-of-stock offer be saved with a flag, or left out? This change
-  leaves it out.
+- Should an out-of-stock offer be saved with a flag, or left out? This change leaves
+  it out.
 
-### Answered: can Go read each retailer? (task 1.1, 2026-12-01)
+## Research: what each shop gives (2026-12-01 and 2026-12-02)
 
-Tested with La Roche-Posay Cicaplast Balm B5 40ml (ASOS doesn't sell it, so ASOS
-used a Dr. Jart+ cleanser). Each page was requested with Go's default User-Agent
-and with a browser one.
+A plain Go request with a browser User-Agent, on a product page and a search page:
 
-| Retailer | Product page | Search page | Decision |
+| Shop | Product page | JSON-LD fields | Search page |
 |---|---|---|---|
-| Lookfantastic | ✅ JSON-LD `Product` with one `Offer` per size | ✅ product links in the HTML | whitelist, use `search` |
-| Cult Beauty | ✅ same as Lookfantastic, same product numbers | ✅ product links in the HTML | whitelist, use `search` |
-| ASOS | ⚠️ browser User-Agent only. JSON-LD `Product` has no `Offer`; the price is in ASOS's own JSON (`"price":{"current":{"value":24}}`) | ⚠️ browser User-Agent only, product links in the HTML | whitelist, use `search` |
-| Boots | ❌ bot wall ("Pardon Our Interruption") with both User-Agents | ❌ blocked, or the connection dropped | not on the whitelist, pasted text only |
+| Lookfantastic | ✅ | `ProductGroup`: name, price per size. Every size carries the group's name. No EAN. | ✅ product links |
+| Cult Beauty | ✅ | same as Lookfantastic, same product numbers | ✅ product links |
+| ASOS | ✅ browser User-Agent only | `Product`: name with size. No price, no EAN. | ✅ browser User-Agent only |
+| John Lewis | ✅ browser User-Agent only | `Product`: name with size, price. No EAN. | ✅ browser User-Agent only |
+| Space NK | ✅ | `ProductGroup`: one variant per shade, each with its own URL, price and `gtin13` | ✅ product links |
+| Boots | ❌ bot wall | none | ❌ |
 
-What this means for the build:
-- No retailer needs the web-search fallback. The three whitelisted shops all
-  return product links from `search`.
-- `fetch` sends a browser User-Agent, and picks the offer for the size in the URL.
-  The first offer on the Lookfantastic page was the 100ml (£16.39), while the 40ml
-  was £11.
-- `fetch` needs one extra rule for ASOS, reading its own price JSON when the
-  JSON-LD has no `Offer`.
-- Every product page has an EAN, but not in the JSON-LD. Lookfantastic and Cult
-  Beauty have one `"barcode"` per size, and ASOS has an `"ean"`. `fetch` reads it
-  from there, so EAN matching still works.
-- Lookfantastic and Cult Beauty share product numbers (13938507 on both), which
-  is a strong match signal between those two.
+Boots is off the whitelist. Its products come in through screenshots only.
