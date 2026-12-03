@@ -9,19 +9,21 @@ shop-pop is an empty scaffold.
 ## What Changes
 
 - Add a `/shop-add` Claude Code skill. I give it one or more screenshots of one
-  product's page from any shop, including shops such as Boots or Amazon that block
-  automated requests. It reads the product from the screenshots, finds the same product at each
-  whitelisted shop, asks me to confirm the matches, and saves the product. The
+  product's page from any shop on the whitelist, including shops such as Boots or
+  Amazon that block automated requests. It reads the product from the screenshots, finds the same product at each
+  searchable shop, asks me to confirm the matches, and saves the product. The
   skill does the reasoning and the Go helpers do the work.
-- Add a whitelist of shops the Go helpers can reach, `data/retailers.json`:
-  Lookfantastic, Cult Beauty, ASOS, John Lewis and Space NK.
+- Add a whitelist of every shop I accept, `data/retailers.json`, so the input stays
+  curated. Searchable shops, which the helpers search and fetch: Lookfantastic,
+  Cult Beauty, ASOS, John Lewis and Space NK. Screenshot-only shops, which block
+  automated requests: Boots and Amazon.
 - Turn the `shop-pop` Go binary into three helpers for the skill:
   - `search <retailer> <query>` lists candidate product links on a shop.
   - `fetch <url>` returns a product page's schema.org JSON-LD, and nothing else.
   - `add` checks a product and writes its file, or updates an existing one.
 - Store one JSON file per product in `data/products/`, committed to git. Git is the
   data store and keeps every earlier price.
-- From each whitelisted shop, always keep the link, plus whatever its JSON-LD gives,
+- From each searchable shop, always keep the link, plus whatever its JSON-LD gives,
   such as the price. A missing field is left empty, and I can fill it in later with
   a screenshot of that shop's page.
 - Log every match I confirm or reject in `docs/shop-add.md`, so my `distill` skill
@@ -54,5 +56,5 @@ None.
   (the collection), plus an Astro content collection that reads `data/products/`.
 - Removed: `internal/greet`.
 - Dependencies: `golang.org/x/net/html`, to find JSON-LD and links in HTML.
-- External: the helpers make plain HTTP requests to the whitelisted shops'
+- External: the helpers make plain HTTP requests to the searchable shops'
   websites, with a browser User-Agent. No accounts or other services.

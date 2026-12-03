@@ -6,13 +6,13 @@ the shops I trust.
 
 The flow starts in a shop. I see a product, for example in Boots, take one or more
 screenshots of its page, and give them to the `/shop-add` skill. The skill finds the
-same product at each whitelisted shop, I confirm the matches, and the product is
+same product at each searchable shop on the whitelist, I confirm the matches, and the product is
 saved. The site is static, so the collection is built into it.
 
 ```
 /shop-add <screenshots of one product>
    ├─  Claude reads the screenshots          name, size, price, shop
-   ├─▶ shop-pop search <retailer> "<name>"   per whitelisted shop → candidate links
+   ├─▶ shop-pop search <retailer> "<name>"   per searchable shop → candidate links
    ├─  Claude: same product and size?        judgment
    ├─▶ shop-pop fetch <candidate>            JSON-LD: price, EAN, name, if present
    ├─  I confirm the matches                 each verdict logged for distill
@@ -24,8 +24,9 @@ saved. The site is static, so the collection is built into it.
 ## Goals / Non-Goals
 
 **Goals:**
-- Add one product per run, from one or more screenshots of its page in any shop,
-  with an offer from each whitelisted shop that sells it.
+- Add one product per run, from one or more screenshots of its page in any shop on
+  the whitelist, with an offer from each searchable shop that sells it.
+- Keep the input curated: only shops on the whitelist are accepted.
 - Keep every offer's link, even when the shop gives nothing else.
 - Show every product with its offers and the cheapest one marked, and say clearly
   when a price is missing.
@@ -36,7 +37,7 @@ saved. The site is static, so the collection is built into it.
 **Non-Goals:**
 - Tags, discount codes, automatic price refresh, price history on the site, and
   services.
-- Searching or fetching shops outside the whitelist.
+- Searching or fetching screenshot-only shops, or any shop off the whitelist.
 - Delivery costs, member prices and price per ml. "Cheapest" means the lowest
   listed price.
 - A way for anyone other than me to add products.
@@ -56,13 +57,26 @@ That shop's offer is saved with `source: "screenshot"`.
 - *Alternative: pasted page text.* It works for any shop, but it's long and messy,
   and a screenshot is quicker to take.
 
-**2. The Go helpers have no code for any particular shop.**
+**2. One whitelist of every shop I accept, each searchable or screenshot-only.**
+`data/retailers.json` lists every shop I accept. A shop with a `search` URL is
+**searchable**: the helpers can reach it, so the skill searches and fetches it. A
+shop without one is **screenshot-only**, such as Boots and Amazon, which block
+automated requests: its offers come only from my screenshots.
+- A screenshot from a shop that isn't on the whitelist is rejected, and the skill
+  asks me to add the shop first. This keeps the collection curated.
+- Every offer's shop and the product's `foundAt` are IDs from the whitelist, so the
+  same shop is always spelt the same way, and the site can show each shop's name.
+- A shop becomes searchable only once `search` and `fetch` are shown to work on it.
+- *Alternative: a whitelist of searchable shops only, with screenshots from any
+  shop.* Simpler, but nothing limits the input, and shop names can drift.
+
+**3. The Go helpers have no code for any particular shop.**
 No helper matches a pattern that belongs to one shop, such as one shop's own JSON,
 query parameters or link format. Helpers read only web standards: schema.org
 JSON-LD, HTML links and plain HTTP. What a shop doesn't publish in those, the skill
 leaves empty.
 
-**3. `fetch` returns only JSON-LD.**
+**4. `fetch` returns only JSON-LD.**
 Most shops describe their products in schema.org JSON-LD, the standard they publish
 for search engines, in `<script type="application/ld+json">` blocks. `fetch`
 downloads the page with a browser User-Agent and returns every valid block as
@@ -81,20 +95,20 @@ JSON-LD varies (see Research), and that's accepted rather than worked around.
 - *Alternative: screenshots of other shops in a headless browser.* Tested. It read
   Lookfantastic and Space NK well, but ASOS answered "Access Denied", and it's heavy.
 
-**4. `search` returns links from each shop's own search page.**
-`search` fills the shop's `search` URL from the whitelist with the query, downloads
+**5. `search` returns links from each shop's own search page.**
+`search` fills a searchable shop's `search` URL from the whitelist with the query, downloads
 the page with a browser User-Agent, and returns up to ten `{name, url}` candidates:
 links on the shop's domain whose link text shares words with the query, best
 overlap first. The skill decides which, if any, are the product.
 
-**5. The link is what matters most.**
+**6. The link is what matters most.**
 A `fetched` offer always has its link, from `search`. Its price is filled in when
 the shop's JSON-LD gives one and left out when it doesn't, as on ASOS. An offer
 with only a link still shows that the shop sells the product. I can fill in what's
 missing later by giving `/shop-add` a screenshot of that shop's page, which updates
 the offer.
 
-**6. Git is the data store, with one JSON file per product.**
+**7. Git is the data store, with one JSON file per product.**
 Products live in `data/products/<slug>.json` and the whitelist in
 `data/retailers.json`, committed to the repo. The files hold only the current
 state, and git holds the history: `git log -p` on a product file shows how its
@@ -112,6 +126,11 @@ site use it.
     "name": "Lookfantastic",
     "domain": "www.lookfantastic.com",
     "search": "https://www.lookfantastic.com/search?q={query}"
+  },
+  {
+    "id": "boots",
+    "name": "Boots",
+    "domain": "www.boots.com"
   }
 ]
 ```
@@ -130,21 +149,23 @@ site use it.
 }
 ```
 
-- A `fetched` offer's retailer must be on the whitelist, and it must have a `url`.
-  A `screenshot` offer can be from any shop, and its `url` is optional.
+- Every offer's retailer, and `foundAt`, must be on the whitelist.
+- A `fetched` offer's retailer must be searchable, and the offer must have a `url`.
+  A `screenshot` offer can be from any shop on the whitelist, and its `url` is
+  optional.
 - `pricePence` is optional. When it's there, it's a positive whole number of pence,
   so comparisons never hit floating-point rounding.
-- `ean` and `url` are optional, and `foundAt` can be any shop.
+- `ean` is optional.
 - There's at most one offer per shop.
 
-**7. The helpers print JSON, and `add` writes or updates.**
+**8. The helpers print JSON, and `add` writes or updates.**
 Each command prints one JSON result to stdout, and errors to stderr with a non-zero
 exit code, so the skill can chain them. `add` reads a product as JSON on stdin,
 checks it, makes the slug from the name, and writes the file. If the file exists,
 each offer it's given replaces the saved offer for that shop, and the other offers
 stay. This is how missing fields get filled in and prices refreshed.
 
-**8. One commit per product, with a message `add` suggests.**
+**9. One commit per product, with a message `add` suggests.**
 `add` prints the commit message, because it knows the old and new prices. The skill
 shows it to me, and I commit. Messages are plain ASCII:
 
@@ -160,7 +181,7 @@ asos none -> 10.00
 When only the `checked` dates moved, the message is `data: recheck <slug>`, so
 price changes stand out.
 
-**9. The skill logs every match verdict, so it can learn.**
+**10. The skill logs every match verdict, so it can learn.**
 The skill logs each match I confirm or reject in `docs/shop-add.md`, declared as
 `metadata.verdict-log` in its `SKILL.md`. When I reject a match, it asks for a short
 reason, because `distill` ignores rejections without one. `distill` turns the
@@ -173,7 +194,7 @@ Columns: date | product | retailer | candidate | confidence | status | reason
 - 2026-12-03 | la-roche-posay-cicaplast-balm-b5-40ml | johnlewis | https://... | likely | rejected | 100ml, not 40ml
 ```
 
-**10. The site works out "cheapest" at build time.**
+**11. The site works out "cheapest" at build time.**
 An Astro content collection reads `data/products/`. A tested TypeScript function in
 `website/src/lib/` picks the offer with the lowest price, skipping offers with
 none. The page shows each offer's shop, price, `checked` date and link. An offer
@@ -181,7 +202,7 @@ with no price shows "price not listed" with its link, a `screenshot` offer is ma
 "from your screenshot", and a product with no `fetched` offers shows "no price
 comparison available".
 
-**11. Go uses the standard library plus `golang.org/x/net/html`.**
+**12. Go uses the standard library plus `golang.org/x/net/html`.**
 `x/net/html` reads HTML reliably to find the JSON-LD blocks and the search links.
 Tests run against saved pages in `testdata/`, so they never touch the network.
 
@@ -194,7 +215,7 @@ Tests run against saved pages in `testdata/`, so they never touch the network.
   NK put every variant in one page. The skill picks the one the URL points to, and
   asks me when it can't tell.
 - **A shop blocks the helpers.** → `fetch` fails clearly, and the offer keeps its
-  link from `search`. A shop whose search page is blocked comes off the whitelist.
+  link from `search`. A shop whose search page is blocked becomes screenshot-only.
 - **A shop changes its pages.** → No helper depends on one shop's layout, only on
   standards, so changes are much less likely to break anything.
 - **A wrong match.** → I confirm every match before it's saved, and rejections teach
@@ -220,4 +241,5 @@ A plain Go request with a browser User-Agent, on a product page and a search pag
 | Space NK | ✅ | `ProductGroup`: one variant per shade, each with its own URL, price and `gtin13` | ✅ product links |
 | Boots | ❌ bot wall | none | ❌ |
 
-Boots is off the whitelist. Its products come in through screenshots only.
+Boots, and Amazon (untested, known to block automated requests), are on the
+whitelist as screenshot-only shops.

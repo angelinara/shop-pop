@@ -1,7 +1,7 @@
 ## 1. Research
 
 - [x] 1.1 Test which shops a plain Go request can read, on a product page and a search page each, and record what their JSON-LD gives in the design's Research section
-- [x] 1.2 Save a product page and a search page from each whitelisted shop, and Boots' bot wall, to `testdata/`, with the shops' page keys redacted
+- [x] 1.2 Save a product page and a search page from each searchable shop, and Boots' bot wall, to `testdata/`, with the shops' page keys redacted
 
 ## 2. Data
 
@@ -9,6 +9,8 @@
 - [x] 2.2 Add an `internal/product` package with the retailer and product types, loading the whitelist, and checking a product, with a test per check
 - [x] 2.3 Update the checks to the design: `source` is `screenshot` or `fetched`, a `fetched` offer needs a `url` and a whitelisted retailer, and `pricePence` is optional but positive when present; test each change
 - [ ] 2.4 Make the whitelist test load a small file of its own, so adding a shop doesn't break it
+- [ ] 2.5 Add Boots and Amazon to `data/retailers.json` as screenshot-only shops, with no `search`
+- [ ] 2.6 Update the checks: every offer's retailer and the product's `foundAt` are on the whitelist, and a `fetched` offer's retailer is searchable; test each
 
 ## 3. `shop-pop fetch`
 
@@ -19,7 +21,7 @@
 
 - [ ] 4.1 Add an `internal/search` package that fills a shop's `search` URL, downloads the page, and returns up to ten `{name, url}` links on the shop's domain whose link text shares words with the query, best overlap first
 - [ ] 4.2 Test against the saved search pages that the known product link is among the results
-- [ ] 4.3 Wire `search <retailer> <query>` into `cmd/shop-pop`, failing on a shop that isn't on the whitelist
+- [ ] 4.3 Wire `search <retailer> <query>` into `cmd/shop-pop`, failing on a shop that isn't searchable
 
 ## 5. `shop-pop add`
 
@@ -31,8 +33,8 @@
 
 ## 6. `/shop-add` skill
 
-- [ ] 6.1 Write `.claude/skills/shop-add/SKILL.md`: take one or more screenshots of one product and read the name, size, price and shop from them as a `screenshot` offer, asking for anything it can't read
-- [ ] 6.2 `search` each whitelisted shop, judge which candidates are the same product and size, and `fetch` each match, keeping its link and whichever JSON-LD fields it has for the variant the URL points to
+- [ ] 6.1 Write `.claude/skills/shop-add/SKILL.md`: take one or more screenshots of one product from a shop on the whitelist (rejecting any other shop and asking me to add it first) and read the name, size, price and shop from them as a `screenshot` offer, asking for anything it can't read
+- [ ] 6.2 `search` each searchable shop, judge which candidates are the same product and size, and `fetch` each match, keeping its link and whichever JSON-LD fields it has for the variant the URL points to
 - [ ] 6.3 Show me the matches with how sure the skill is, save the ones I confirm with `add`, and show the commit message `add` suggests
 - [ ] 6.4 Add `docs/shop-add.md` with its header and columns, declare it as `metadata.verdict-log`, log one line per proposed match, and ask me for a reason when I reject one
 - [ ] 6.5 Read `.claude/skills/shop-add/memory.md` at the start of each run, if it exists
@@ -42,5 +44,5 @@
 
 - [ ] 7.1 Add an Astro content collection that reads `../data/products/*.json` with a schema matching the product file
 - [ ] 7.2 Add a `cheapestOffer` function in `website/src/lib/` and test it with Vitest, including a tie, a single offer, and offers with no price, which it skips
-- [ ] 7.3 Replace the placeholder `index.astro` with the collection: each offer's shop, price, checked date and link, the cheapest marked, "price not listed", "from your screenshot", and "no price comparison available" where they apply
+- [ ] 7.3 Replace the placeholder `index.astro` with the collection: each offer's shop name from the whitelist, price, checked date and link, the cheapest marked, "price not listed", "from your screenshot", and "no price comparison available" where they apply
 - [ ] 7.4 Check `just lint`, `just test` and `just build` pass, and the page shows the product from 6.6
