@@ -1,24 +1,23 @@
 package fetch
 
 import (
-	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func readPage(t *testing.T, name string) []byte {
 	t.Helper()
 
 	body, err := os.ReadFile(filepath.Join("testdata", name)) //nolint:gosec // test pages in testdata
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 
 	return body
 }
@@ -34,10 +33,7 @@ func ldTypes(t *testing.T, blocks []json.RawMessage) []string {
 			Type string `json:"@type"`
 		}
 
-		err := json.Unmarshal(b, &v)
-		if err != nil {
-			t.Fatalf("block is not a JSON object: %v", err)
-		}
+		require.NoError(t, json.Unmarshal(b, &v))
 
 		types = append(types, v.Type)
 	}
@@ -45,6 +41,8 @@ func ldTypes(t *testing.T, blocks []json.RawMessage) []string {
 	return types
 }
 
+// TestExtractSavedPages checks each saved shop page: the JSON-LD blocks it
+// returns, and that they hold the prices and EANs we expect.
 func TestExtractSavedPages(t *testing.T) {
 	tests := []struct {
 		page  string
@@ -61,34 +59,25 @@ func TestExtractSavedPages(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.page, func(t *testing.T) {
 			got, err := Extract("https://shop.test/p/1", readPage(t, tt.page))
-			if err != nil {
-				t.Fatalf("Extract() error = %v", err)
-			}
+			require.NoError(t, err)
 
-			if types := ldTypes(t, got.JSONLD); strings.Join(types, ",") != strings.Join(tt.types, ",") {
-				t.Errorf("JSON-LD types = %v, want %v", types, tt.types)
-			}
+			assert.Equal(t, "https://shop.test/p/1", got.URL)
+			assert.Equal(t, tt.types, ldTypes(t, got.JSONLD))
 
-			var sb strings.Builder
+			var all strings.Builder
 			for _, b := range got.JSONLD {
-				sb.Write(b)
+				all.Write(b)
 			}
-
-			all := sb.String()
 
 			for _, want := range tt.has {
-				if !strings.Contains(all, want) {
-					t.Errorf("JSON-LD has no %s", want)
-				}
-			}
-
-			if got.URL != "https://shop.test/p/1" {
-				t.Errorf("URL = %q", got.URL)
+				assert.Contains(t, all.String(), want)
 			}
 		})
 	}
 }
 
+// TestExtract checks that only valid JSON-LD blocks are returned, skipping
+// invalid JSON and plain scripts.
 func TestExtract(t *testing.T) {
 	page := []byte(`<html><head><title>Shop</title>
 		<script type="application/ld+json">{"@type":"Product","name":"Balm 40ml"}</script>
@@ -97,30 +86,17 @@ func TestExtract(t *testing.T) {
 		<body><h1>Balm 40ml</h1><p>£11.00</p></body></html>`)
 
 	got, err := Extract("https://shop.test/p/1", page)
-	if err != nil {
-		t.Fatalf("Extract() error = %v", err)
-	}
+	require.NoError(t, err)
 
 	want := Page{
 		URL:    "https://shop.test/p/1",
 		JSONLD: []json.RawMessage{json.RawMessage(`{"@type":"Product","name":"Balm 40ml"}`)},
 	}
-
-	gotJSON, err := json.Marshal(got)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	wantJSON, err := json.Marshal(want)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if string(gotJSON) != string(wantJSON) {
-		t.Errorf("Extract() =\n %s\nwant\n %s", gotJSON, wantJSON)
-	}
+	assert.Equal(t, want, got)
 }
 
+// TestExtractFindsProduct checks the standard ways a product can appear: in
+// @graph, in a list, with a list @type, and with an oddly written script type.
 func TestExtractFindsProduct(t *testing.T) {
 	tests := []struct {
 		name string
@@ -135,17 +111,14 @@ func TestExtractFindsProduct(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := Extract("https://shop.test/p/1", []byte(tt.page))
-			if err != nil {
-				t.Fatalf("Extract() error = %v, want nil", err)
-			}
-
-			if len(got.JSONLD) != 1 {
-				t.Errorf("got %d JSON-LD blocks, want 1", len(got.JSONLD))
-			}
+			require.NoError(t, err)
+			assert.Len(t, got.JSONLD, 1)
 		})
 	}
 }
 
+// TestExtractNoProduct checks that pages without a JSON-LD product, such as
+// Boots' bot wall, fail with ErrNoProduct.
 func TestExtractNoProduct(t *testing.T) {
 	tests := []struct {
 		name string
@@ -161,13 +134,13 @@ func TestExtractNoProduct(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := Extract("https://shop.test/p/1", tt.page)
-			if !errors.Is(err, ErrNoProduct) {
-				t.Errorf("Extract() error = %v, want %v", err, ErrNoProduct)
-			}
+			require.ErrorIs(t, err, ErrNoProduct)
 		})
 	}
 }
 
+// TestGet checks that Get downloads a page from a local test server and sends a
+// browser User-Agent.
 func TestGet(t *testing.T) {
 	body := readPage(t, "johnlewis-product.html")
 
@@ -179,30 +152,20 @@ func TestGet(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	got, err := Get(context.Background(), srv.Client(), srv.URL+"/p109272661")
-	if err != nil {
-		t.Fatalf("Get() error = %v", err)
-	}
+	got, err := Get(t.Context(), srv.Client(), srv.URL+"/p109272661")
+	require.NoError(t, err)
 
-	if len(got.JSONLD) != 4 {
-		t.Errorf("got %d JSON-LD blocks, want 4", len(got.JSONLD))
-	}
-
-	if gotAgent != userAgent {
-		t.Errorf("User-Agent = %q, want the browser one", gotAgent)
-	}
+	assert.Len(t, got.JSONLD, 4)
+	assert.Equal(t, userAgent, gotAgent)
 }
 
+// TestGetBadStatus checks that a non-200 response fails with its status code.
 func TestGetBadStatus(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusForbidden)
 	}))
 	defer srv.Close()
 
-	_, err := Get(context.Background(), srv.Client(), srv.URL)
-
-	want := "get " + srv.URL + ": status 403"
-	if err == nil || err.Error() != want {
-		t.Errorf("Get() error = %v, want %q", err, want)
-	}
+	_, err := Get(t.Context(), srv.Client(), srv.URL)
+	require.EqualError(t, err, "get "+srv.URL+": status 403")
 }
