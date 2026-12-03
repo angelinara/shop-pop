@@ -106,7 +106,7 @@ func TestLoadRetailersWhitelist(t *testing.T) {
 		}
 	}
 
-	want := []string{"lookfantastic", "cultbeauty", "asos"}
+	want := []string{"lookfantastic", "cultbeauty", "asos", "johnlewis", "spacenk"}
 	if !reflect.DeepEqual(ids, want) {
 		t.Errorf("ids = %v, want %v", ids, want)
 	}

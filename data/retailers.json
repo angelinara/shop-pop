@@ -16,5 +16,17 @@
     "name": "ASOS",
     "domain": "www.asos.com",
     "search": "https://www.asos.com/search/?q={query}"
+  },
+  {
+    "id": "johnlewis",
+    "name": "John Lewis",
+    "domain": "www.johnlewis.com",
+    "search": "https://www.johnlewis.com/search?search-term={query}"
+  },
+  {
+    "id": "spacenk",
+    "name": "Space NK",
+    "domain": "www.spacenk.com",
+    "search": "https://www.spacenk.com/uk/search?q={query}"
   }
 ]
