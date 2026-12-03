@@ -4,131 +4,210 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"reflect"
-	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 var whitelist = []Retailer{
 	{ID: "lookfantastic", Name: "Lookfantastic", Domain: "www.lookfantastic.com", Search: "https://www.lookfantastic.com/search?q={query}"},
+	{ID: "asos", Name: "ASOS", Domain: "www.asos.com", Search: "https://www.asos.com/search/?q={query}"},
 }
 
+// validProduct has a screenshot offer, a fetched offer with a price, and a
+// fetched offer with only a link.
 func validProduct() Product {
 	return Product{
 		Name:    "La Roche-Posay Cicaplast Baume B5 40ml",
 		EAN:     "3337875816809",
 		FoundAt: "boots",
 		Offers: []Offer{
-			{Retailer: "boots", Source: Pasted, PricePence: 1100, Checked: "2026-12-01"},
-			{Retailer: "lookfantastic", Source: Fetched, URL: "https://www.lookfantastic.com/p/x/13938507/", PricePence: 1100, Checked: "2026-12-01"},
+			{Retailer: "boots", Source: Screenshot, PricePence: new(1100), Checked: "2026-12-01"},
+			{Retailer: "lookfantastic", Source: Fetched, URL: "https://www.lookfantastic.com/p/x/13938507/", PricePence: new(1100), Checked: "2026-12-01"},
+			{Retailer: "asos", Source: Fetched, URL: "https://www.asos.com/x/prd/1", Checked: "2026-12-01"},
 		},
 	}
 }
 
+// TestCheckValid checks that a product with a screenshot offer, a priced fetched
+// offer and a link-only fetched offer passes.
 func TestCheckValid(t *testing.T) {
-	err := validProduct().Check(whitelist)
-	if err != nil {
-		t.Fatalf("Check() = %v, want nil", err)
-	}
+	require.NoError(t, validProduct().Check(whitelist))
 }
 
-func TestCheckFails(t *testing.T) {
+// TestCheckProductFails checks each product-level rule: a name, a foundAt, and at
+// least one offer.
+func TestCheckProductFails(t *testing.T) {
+	offers := validProduct().Offers
+
 	tests := []struct {
-		name   string
-		change func(p *Product)
-		want   string
+		name    string
+		product Product
+		want    string
 	}{
-		{"empty name", func(p *Product) { p.Name = "" }, "name is empty"},
-		{"empty foundAt", func(p *Product) { p.FoundAt = "" }, "foundAt is empty"},
-		{"no offers", func(p *Product) { p.Offers = nil }, "no offers"},
-		{"empty retailer", func(p *Product) { p.Offers[0].Retailer = "" }, "offer 1 (): retailer is empty"},
-		{"two offers for one retailer", func(p *Product) { p.Offers[1].Retailer = "boots"; p.Offers[1].Source = Pasted }, "offer 2 (boots): more than one offer for this retailer"},
-		{"unknown source", func(p *Product) { p.Offers[0].Source = "typed" }, `offer 1 (boots): source "typed" is not "fetched" or "pasted"`},
-		{"empty source", func(p *Product) { p.Offers[0].Source = "" }, `offer 1 (boots): source "" is not "fetched" or "pasted"`},
-		{"fetched from off the whitelist", func(p *Product) { p.Offers[0].Source = Fetched }, "offer 1 (boots): fetched from a retailer not on the whitelist"},
-		{"zero price", func(p *Product) { p.Offers[0].PricePence = 0 }, "offer 1 (boots): pricePence 0 is not a positive number of pence"},
-		{"negative price", func(p *Product) { p.Offers[0].PricePence = -5 }, "offer 1 (boots): pricePence -5 is not a positive number of pence"},
-		{"missing checked date", func(p *Product) { p.Offers[0].Checked = "" }, `offer 1 (boots): checked "" is not a date like 2026-12-01`},
-		{"badly formed checked date", func(p *Product) { p.Offers[0].Checked = "01/12/2026" }, `offer 1 (boots): checked "01/12/2026" is not a date like 2026-12-01`},
+		{"empty name", Product{FoundAt: "boots", Offers: offers}, "name is empty"},
+		{"empty foundAt", Product{Name: "Balm", Offers: offers}, "foundAt is empty"},
+		{"no offers", Product{Name: "Balm", FoundAt: "boots"}, "no offers"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			p := validProduct()
-			tt.change(&p)
-
-			err := p.Check(whitelist)
-			if err == nil {
-				t.Fatalf("Check() = nil, want %q", tt.want)
-			}
-
-			if err.Error() != tt.want {
-				t.Errorf("Check() = %q, want %q", err.Error(), tt.want)
-			}
+			require.EqualError(t, tt.product.Check(whitelist), tt.want)
 		})
 	}
 }
 
-func TestCheckReportsEveryProblem(t *testing.T) {
-	p := validProduct()
-	p.Name = ""
-	p.Offers[0].PricePence = 0
+// TestCheckOfferFails checks each offer-level rule, one bad offer per case, with
+// the exact error it gives.
+func TestCheckOfferFails(t *testing.T) {
+	tests := []struct {
+		name  string
+		offer Offer // the product's only offer
+		want  string
+	}{
+		{
+			name:  "empty retailer",
+			offer: Offer{Source: Screenshot, Checked: "2026-12-01"},
+			want:  "offer 1 (): retailer is empty",
+		},
+		{
+			name:  "unknown source",
+			offer: Offer{Retailer: "boots", Source: "typed", Checked: "2026-12-01"},
+			want:  `offer 1 (boots): source "typed" is not "fetched" or "screenshot"`,
+		},
+		{
+			name:  "empty source",
+			offer: Offer{Retailer: "boots", Checked: "2026-12-01"},
+			want:  `offer 1 (boots): source "" is not "fetched" or "screenshot"`,
+		},
+		{
+			name:  "old pasted source",
+			offer: Offer{Retailer: "boots", Source: "pasted", Checked: "2026-12-01"},
+			want:  `offer 1 (boots): source "pasted" is not "fetched" or "screenshot"`,
+		},
+		{
+			name:  "fetched from off the whitelist",
+			offer: Offer{Retailer: "boots", Source: Fetched, URL: "https://www.boots.com/x", Checked: "2026-12-01"},
+			want:  "offer 1 (boots): fetched from a retailer not on the whitelist",
+		},
+		{
+			name:  "fetched without a url",
+			offer: Offer{Retailer: "lookfantastic", Source: Fetched, Checked: "2026-12-01"},
+			want:  "offer 1 (lookfantastic): fetched offer has no url",
+		},
+		{
+			name:  "zero price",
+			offer: Offer{Retailer: "boots", Source: Screenshot, PricePence: new(0), Checked: "2026-12-01"},
+			want:  "offer 1 (boots): pricePence 0 is not a positive number of pence",
+		},
+		{
+			name:  "negative price",
+			offer: Offer{Retailer: "boots", Source: Screenshot, PricePence: new(-5), Checked: "2026-12-01"},
+			want:  "offer 1 (boots): pricePence -5 is not a positive number of pence",
+		},
+		{
+			name:  "missing checked date",
+			offer: Offer{Retailer: "boots", Source: Screenshot},
+			want:  `offer 1 (boots): checked "" is not a date like 2026-12-01`,
+		},
+		{
+			name:  "badly formed checked date",
+			offer: Offer{Retailer: "boots", Source: Screenshot, Checked: "01/12/2026"},
+			want:  `offer 1 (boots): checked "01/12/2026" is not a date like 2026-12-01`,
+		},
+	}
 
-	err := p.Check(whitelist)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := Product{Name: "Balm", FoundAt: "boots", Offers: []Offer{tt.offer}}
 
-	want := "name is empty\noffer 1 (boots): pricePence 0 is not a positive number of pence"
-	if err == nil || err.Error() != want {
-		t.Errorf("Check() = %v, want %q", err, want)
+			require.EqualError(t, p.Check(whitelist), tt.want)
+		})
 	}
 }
 
+// TestCheckTwoOffersForOneRetailer checks that a shop can't have two offers on one
+// product.
+func TestCheckTwoOffersForOneRetailer(t *testing.T) {
+	p := Product{
+		Name:    "Balm",
+		FoundAt: "boots",
+		Offers: []Offer{
+			{Retailer: "boots", Source: Screenshot, Checked: "2026-12-01"},
+			{Retailer: "boots", Source: Screenshot, Checked: "2026-12-02"},
+		},
+	}
+
+	require.EqualError(t, p.Check(whitelist), "offer 2 (boots): more than one offer for this retailer")
+}
+
+// TestCheckReportsEveryProblem checks that Check reports all problems together,
+// not just the first.
+func TestCheckReportsEveryProblem(t *testing.T) {
+	p := validProduct()
+	p.Name = ""
+	p.Offers[0].PricePence = new(0)
+
+	require.EqualError(t, p.Check(whitelist), "name is empty\noffer 1 (boots): pricePence 0 is not a positive number of pence")
+}
+
+// TestOfferWithoutPrice checks that an offer with no price reads as nil and is
+// written back without a pricePence field.
+func TestOfferWithoutPrice(t *testing.T) {
+	var o Offer
+
+	in := `{"retailer":"asos","source":"fetched","url":"https://www.asos.com/x","checked":"2026-12-01"}`
+	require.NoError(t, json.Unmarshal([]byte(in), &o))
+	assert.Nil(t, o.PricePence)
+
+	out, err := json.Marshal(o)
+	require.NoError(t, err)
+	assert.JSONEq(t, in, string(out))
+}
+
+// TestPriceMustBeWholePence checks that a fraction of a penny can't be read.
 func TestPriceMustBeWholePence(t *testing.T) {
 	var p Product
 
 	err := json.Unmarshal([]byte(`{"offers":[{"pricePence":1100.5}]}`), &p)
-	if err == nil {
-		t.Fatal("Unmarshal() = nil, want an error for a fraction of a penny")
-	}
+	require.Error(t, err)
 }
 
+// TestLoadRetailersWhitelist checks that the real whitelist loads, and that every
+// shop has a name, a domain and a search URL with {query}.
 func TestLoadRetailersWhitelist(t *testing.T) {
 	retailers, err := LoadRetailers(filepath.Join("..", "..", "data", "retailers.json"))
-	if err != nil {
-		t.Fatalf("LoadRetailers() error = %v", err)
-	}
+	require.NoError(t, err)
 
 	ids := make([]string, 0, len(retailers))
 	for _, r := range retailers {
 		ids = append(ids, r.ID)
 
-		if r.Name == "" || r.Domain == "" || !strings.Contains(r.Search, "{query}") {
-			t.Errorf("retailer %q is incomplete: %+v", r.ID, r)
-		}
+		assert.NotEmpty(t, r.Name, r.ID)
+		assert.NotEmpty(t, r.Domain, r.ID)
+		assert.Contains(t, r.Search, "{query}", r.ID)
 	}
 
-	want := []string{"lookfantastic", "cultbeauty", "asos", "johnlewis", "spacenk"}
-	if !reflect.DeepEqual(ids, want) {
-		t.Errorf("ids = %v, want %v", ids, want)
-	}
+	assert.Equal(t, []string{"lookfantastic", "cultbeauty", "asos", "johnlewis", "spacenk"}, ids)
 }
 
+// TestLoadRetailersMissingFile checks the error for a whitelist file that
+// doesn't exist.
 func TestLoadRetailersMissingFile(t *testing.T) {
-	_, err := LoadRetailers(filepath.Join(t.TempDir(), "missing.json"))
-	if err == nil || !strings.HasPrefix(err.Error(), "read retailers: ") {
-		t.Errorf("LoadRetailers() error = %v, want a read retailers error", err)
-	}
+	path := filepath.Join(t.TempDir(), "missing.json")
+
+	_, err := LoadRetailers(path)
+	require.EqualError(t, err, "read retailers: open "+path+": no such file or directory")
 }
 
+// TestLoadRetailersBadJSON checks the error for a whitelist file that isn't
+// valid JSON.
 func TestLoadRetailersBadJSON(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "retailers.json")
 
-	err := os.WriteFile(path, []byte(`{"id":`), 0o600)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, os.WriteFile(path, []byte(`{"id":`), 0o600))
 
-	_, err = LoadRetailers(path)
-	if err == nil || !strings.HasPrefix(err.Error(), "parse retailers "+path+": ") {
-		t.Errorf("LoadRetailers() error = %v, want a parse retailers error", err)
-	}
+	_, err := LoadRetailers(path)
+	require.EqualError(t, err, "parse retailers "+path+": unexpected end of JSON input")
 }

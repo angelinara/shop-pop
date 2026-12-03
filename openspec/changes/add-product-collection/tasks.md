@@ -7,7 +7,7 @@
 
 - [x] 2.1 Add `data/retailers.json` with the shops 1.1 showed Go can reach (`id`, `name`, `domain`, `search`)
 - [x] 2.2 Add an `internal/product` package with the retailer and product types, loading the whitelist, and checking a product, with a test per check
-- [ ] 2.3 Update the checks to the design: `source` is `screenshot` or `fetched`, a `fetched` offer needs a `url` and a whitelisted retailer, and `pricePence` is optional but positive when present; test each change
+- [x] 2.3 Update the checks to the design: `source` is `screenshot` or `fetched`, a `fetched` offer needs a `url` and a whitelisted retailer, and `pricePence` is optional but positive when present; test each change
 - [ ] 2.4 Make the whitelist test load a small file of its own, so adding a shop doesn't break it
 
 ## 3. `shop-pop fetch`

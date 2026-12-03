@@ -18,23 +18,24 @@ type Retailer struct {
 	Search string `json:"search"` // search URL with {query} in place of the search words
 }
 
-// Source says where an offer's price came from.
+// Source says where an offer came from.
 type Source string
 
 const (
-	// Fetched means `shop-pop fetch` read the price from the retailer's page.
+	// Fetched means the offer came from `shop-pop search` and `shop-pop fetch`, on a
+	// whitelisted shop.
 	Fetched Source = "fetched"
-	// Pasted means the price came from text I pasted, from any shop.
-	Pasted Source = "pasted"
+	// Screenshot means the offer came from my screenshot, from any shop.
+	Screenshot Source = "screenshot"
 )
 
-// Offer is one shop's price for a product.
+// Offer is one shop's listing of a product.
 type Offer struct {
 	Retailer   string `json:"retailer"`
 	Source     Source `json:"source"`
 	URL        string `json:"url,omitempty"`
-	PricePence int    `json:"pricePence"`
-	Checked    string `json:"checked"` // date the price was read, as 2006-01-02
+	PricePence *int   `json:"pricePence,omitempty"` // nil when the shop gave no price
+	Checked    string `json:"checked"`              // date the offer was read, as 2006-01-02
 }
 
 // Product is one file in data/products/.
@@ -111,13 +112,17 @@ func checkOffer(i int, o Offer, known, seen map[string]bool) []error {
 		if !known[o.Retailer] {
 			errs = append(errs, fmt.Errorf("%s: fetched from a retailer not on the whitelist", where))
 		}
-	case Pasted:
+
+		if o.URL == "" {
+			errs = append(errs, fmt.Errorf("%s: fetched offer has no url", where))
+		}
+	case Screenshot:
 	default:
-		errs = append(errs, fmt.Errorf("%s: source %q is not %q or %q", where, o.Source, Fetched, Pasted))
+		errs = append(errs, fmt.Errorf("%s: source %q is not %q or %q", where, o.Source, Fetched, Screenshot))
 	}
 
-	if o.PricePence <= 0 {
-		errs = append(errs, fmt.Errorf("%s: pricePence %d is not a positive number of pence", where, o.PricePence))
+	if o.PricePence != nil && *o.PricePence <= 0 {
+		errs = append(errs, fmt.Errorf("%s: pricePence %d is not a positive number of pence", where, *o.PricePence))
 	}
 
 	_, err := time.Parse(time.DateOnly, o.Checked)
