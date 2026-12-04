@@ -14,7 +14,9 @@ install: githooks
     @brew install node # runs the site, its checks and its tests
     @brew install go # builds the Go binary
     @brew install betterleaks # the pre-push hook's secret scan
+    @brew install jq # run by .claude/hooks/openspec-summary.sh
     @cd website && npm ci
+    @npm install -g @fission-ai/openspec
     @go install github.com/mfridman/tparse@latest
     @curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.15.0
 
@@ -27,7 +29,7 @@ githooks:
 [group('setup')]
 update:
     @cd website && npm update
-    @go get -u -t ./cmd/... ./internal/... && go mod tidy
+    @go get -u -t ./cmd/... ./internal/... && go mod tidy # -t includes test-only dependencies such as testify
 
 # Run unit tests
 [group('dev')]
