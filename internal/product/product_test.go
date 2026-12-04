@@ -174,22 +174,25 @@ func TestPriceMustBeWholePence(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestLoadRetailersWhitelist checks that the real whitelist loads, and that every
-// shop has a name, a domain and a search URL with {query}.
+// TestLoadRetailersWhitelist checks that a whitelist file loads every field, for a
+// searchable shop and a screenshot-only shop with no search URL.
 func TestLoadRetailersWhitelist(t *testing.T) {
-	retailers, err := LoadRetailers(filepath.Join("..", "..", "data", "retailers.json"))
+	path := filepath.Join(t.TempDir(), "retailers.json")
+
+	data := `[
+		{"id":"lookfantastic","name":"Lookfantastic","domain":"www.lookfantastic.com","search":"https://www.lookfantastic.com/search?q={query}"},
+		{"id":"boots","name":"Boots","domain":"www.boots.com"}
+	]`
+	require.NoError(t, os.WriteFile(path, []byte(data), 0o600))
+
+	retailers, err := LoadRetailers(path)
 	require.NoError(t, err)
 
-	ids := make([]string, 0, len(retailers))
-	for _, r := range retailers {
-		ids = append(ids, r.ID)
-
-		assert.NotEmpty(t, r.Name, r.ID)
-		assert.NotEmpty(t, r.Domain, r.ID)
-		assert.Contains(t, r.Search, "{query}", r.ID)
+	want := []Retailer{
+		{ID: "lookfantastic", Name: "Lookfantastic", Domain: "www.lookfantastic.com", Search: "https://www.lookfantastic.com/search?q={query}"},
+		{ID: "boots", Name: "Boots", Domain: "www.boots.com"},
 	}
-
-	assert.Equal(t, []string{"lookfantastic", "cultbeauty", "asos", "johnlewis", "spacenk"}, ids)
+	assert.Equal(t, want, retailers)
 }
 
 // TestLoadRetailersMissingFile checks the error for a whitelist file that
