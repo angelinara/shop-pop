@@ -37,7 +37,7 @@ test:
     @echo "{{RED}}{{BOLD}}Running Go tests...{{RESET}}"
     @go test -count=1 -cover -json ./cmd/... ./internal/... | PATH="{{ go_bin }}:$PATH" tparse -progress -format plain # -count=1 disables test caching
     @echo "{{RED}}{{BOLD}}Running TypeScript tests...{{RESET}}"
-    @cd website && npm test
+    @cd website && npm test -- --coverage --coverage.reporter=text --coverage.include='src/**/*.ts'
 
 # Lint, type-check and check formatting
 [group('dev')]
