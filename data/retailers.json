@@ -28,5 +28,15 @@
     "name": "Space NK",
     "domain": "www.spacenk.com",
     "search": "https://www.spacenk.com/uk/search?q={query}"
+  },
+  {
+    "id": "boots",
+    "name": "Boots",
+    "domain": "www.boots.com"
+  },
+  {
+    "id": "amazon",
+    "name": "Amazon",
+    "domain": "www.amazon.co.uk"
   }
 ]

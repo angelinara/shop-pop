@@ -9,7 +9,7 @@
 - [x] 2.2 Add an `internal/product` package with the retailer and product types, loading the whitelist, and checking a product, with a test per check
 - [x] 2.3 Update the checks to the design: `source` is `screenshot` or `fetched`, a `fetched` offer needs a `url` and a whitelisted retailer, and `pricePence` is optional but positive when present; test each change
 - [x] 2.4 Make the whitelist test load a small file of its own, so adding a shop doesn't break it
-- [ ] 2.5 Add Boots and Amazon to `data/retailers.json` as screenshot-only shops, with no `search`
+- [x] 2.5 Add Boots and Amazon to `data/retailers.json` as screenshot-only shops, with no `search`
 - [ ] 2.6 Update the checks: every offer's retailer and the product's `foundAt` are on the whitelist, and a `fetched` offer's retailer is searchable; test each
 
 ## 3. `shop-pop fetch`
