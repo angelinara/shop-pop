@@ -14,6 +14,7 @@ install: githooks
     @brew install node # runs the site, its checks and its tests
     @brew install go # builds the Go binary
     @brew install betterleaks # the pre-push hook's secret scan
+    @brew install shellcheck # run by `just lint`
     @brew install jq # run by .claude/hooks/openspec-summary.sh
     @cd website && npm ci
     @npm install -g @fission-ai/openspec
@@ -48,6 +49,8 @@ lint:
     @cd website && npm run lint
     @cd website && npm run check
     @cd website && npx prettier --check src eslint.config.js astro.config.mjs
+    @echo "{{RED}}{{BOLD}}Linting shell scripts...{{RESET}}"
+    @git ls-files '*.sh' '*.bash' '*hooks/*' | xargs shellcheck
 
 # Build the Go binary and the site
 [group('dev')]
