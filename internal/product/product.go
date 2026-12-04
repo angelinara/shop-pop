@@ -66,9 +66,9 @@ func LoadRetailers(path string) ([]Retailer, error) {
 // Check returns every problem with p, joined into one error, or nil if p is valid.
 // retailers is the whitelist that a fetched offer's retailer must be on.
 func (p Product) Check(retailers []Retailer) error {
-	known := make(map[string]bool, len(retailers))
+	known := make(map[string]Retailer, len(retailers))
 	for _, r := range retailers {
-		known[r.ID] = true
+		known[r.ID] = r
 	}
 
 	var errs []error
@@ -79,6 +79,8 @@ func (p Product) Check(retailers []Retailer) error {
 
 	if p.FoundAt == "" {
 		errs = append(errs, errors.New("foundAt is empty"))
+	} else if _, ok := known[p.FoundAt]; !ok {
+		errs = append(errs, fmt.Errorf("foundAt %q is not on the whitelist", p.FoundAt))
 	}
 
 	if len(p.Offers) == 0 {
@@ -94,14 +96,19 @@ func (p Product) Check(retailers []Retailer) error {
 	return errors.Join(errs...)
 }
 
-func checkOffer(i int, o Offer, known, seen map[string]bool) []error {
+func checkOffer(i int, o Offer, known map[string]Retailer, seen map[string]bool) []error {
 	var errs []error
 
 	where := fmt.Sprintf("offer %d (%s)", i+1, o.Retailer)
 
-	if o.Retailer == "" {
+	r, onList := known[o.Retailer]
+
+	switch {
+	case o.Retailer == "":
 		errs = append(errs, fmt.Errorf("%s: retailer is empty", where))
-	} else if seen[o.Retailer] {
+	case !onList:
+		errs = append(errs, fmt.Errorf("%s: retailer is not on the whitelist", where))
+	case seen[o.Retailer]:
 		errs = append(errs, fmt.Errorf("%s: more than one offer for this retailer", where))
 	}
 
@@ -109,8 +116,8 @@ func checkOffer(i int, o Offer, known, seen map[string]bool) []error {
 
 	switch o.Source {
 	case Fetched:
-		if !known[o.Retailer] {
-			errs = append(errs, fmt.Errorf("%s: fetched from a retailer not on the whitelist", where))
+		if onList && r.Search == "" {
+			errs = append(errs, fmt.Errorf("%s: fetched from a retailer that isn't searchable", where))
 		}
 
 		if o.URL == "" {

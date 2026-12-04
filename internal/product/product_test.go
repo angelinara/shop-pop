@@ -13,6 +13,7 @@ import (
 var whitelist = []Retailer{
 	{ID: "lookfantastic", Name: "Lookfantastic", Domain: "www.lookfantastic.com", Search: "https://www.lookfantastic.com/search?q={query}"},
 	{ID: "asos", Name: "ASOS", Domain: "www.asos.com", Search: "https://www.asos.com/search/?q={query}"},
+	{ID: "boots", Name: "Boots", Domain: "www.boots.com"},
 }
 
 // validProduct has a screenshot offer, a fetched offer with a price, and a
@@ -36,8 +37,8 @@ func TestCheckValid(t *testing.T) {
 	require.NoError(t, validProduct().Check(whitelist))
 }
 
-// TestCheckProductFails checks each product-level rule: a name, a foundAt, and at
-// least one offer.
+// TestCheckProductFails checks each product-level rule: a name, a foundAt on the
+// whitelist, and at least one offer.
 func TestCheckProductFails(t *testing.T) {
 	offers := validProduct().Offers
 
@@ -48,6 +49,7 @@ func TestCheckProductFails(t *testing.T) {
 	}{
 		{"empty name", Product{FoundAt: "boots", Offers: offers}, "name is empty"},
 		{"empty foundAt", Product{Name: "Balm", Offers: offers}, "foundAt is empty"},
+		{"foundAt off the whitelist", Product{Name: "Balm", FoundAt: "superdrug", Offers: offers}, `foundAt "superdrug" is not on the whitelist`},
 		{"no offers", Product{Name: "Balm", FoundAt: "boots"}, "no offers"},
 	}
 
@@ -87,9 +89,19 @@ func TestCheckOfferFails(t *testing.T) {
 			want:  `offer 1 (boots): source "pasted" is not "fetched" or "screenshot"`,
 		},
 		{
+			name:  "screenshot from off the whitelist",
+			offer: Offer{Retailer: "superdrug", Source: Screenshot, Checked: "2026-12-01"},
+			want:  "offer 1 (superdrug): retailer is not on the whitelist",
+		},
+		{
 			name:  "fetched from off the whitelist",
+			offer: Offer{Retailer: "superdrug", Source: Fetched, URL: "https://www.superdrug.com/x", Checked: "2026-12-01"},
+			want:  "offer 1 (superdrug): retailer is not on the whitelist",
+		},
+		{
+			name:  "fetched from a screenshot-only shop",
 			offer: Offer{Retailer: "boots", Source: Fetched, URL: "https://www.boots.com/x", Checked: "2026-12-01"},
-			want:  "offer 1 (boots): fetched from a retailer not on the whitelist",
+			want:  "offer 1 (boots): fetched from a retailer that isn't searchable",
 		},
 		{
 			name:  "fetched without a url",
