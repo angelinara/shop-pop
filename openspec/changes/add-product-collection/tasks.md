@@ -15,7 +15,7 @@
 ## 3. `shop-pop fetch`
 
 - [x] 3.1 Add an `internal/fetch` package that downloads a page with a browser User-Agent and returns only its JSON-LD blocks, failing when none is a `Product` or `ProductGroup`, tested against the saved pages
-- [ ] 3.2 Wire `fetch <url>` into `cmd/shop-pop`, printing `{url, jsonld}` as JSON, with errors on stderr and a non-zero exit
+- [x] 3.2 Wire `fetch <url>` into `cmd/shop-pop`, printing `{url, jsonld}` as JSON, with errors on stderr and a non-zero exit
 
 ## 4. `shop-pop search`
 
