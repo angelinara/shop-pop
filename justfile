@@ -55,12 +55,7 @@ build:
     @echo "{{RED}}{{BOLD}}Building site...{{RESET}}"
     @cd website && npm run build
 
-# Run the Go binary
-[group('dev')]
-run:
-    @go run ./cmd/shop-pop
-
 # Run the site locally
 [group('dev')]
-site:
+run:
     @cd website && npm run start
