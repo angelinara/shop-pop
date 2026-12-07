@@ -36,7 +36,7 @@ const maxPage = 10 << 20
 
 // Get downloads the product page at pageURL and extracts it.
 func Get(ctx context.Context, client *http.Client, pageURL string) (Page, error) {
-	body, err := download(ctx, client, pageURL)
+	body, err := Download(ctx, client, pageURL)
 	if err != nil {
 		return Page{}, err
 	}
@@ -44,7 +44,9 @@ func Get(ctx context.Context, client *http.Client, pageURL string) (Page, error)
 	return Extract(pageURL, body)
 }
 
-func download(ctx context.Context, client *http.Client, pageURL string) ([]byte, error) {
+// Download gets the page at pageURL with a browser's headers, failing on any status
+// but 200.
+func Download(ctx context.Context, client *http.Client, pageURL string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, pageURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("build request: %w", err)
