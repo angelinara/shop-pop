@@ -238,7 +238,7 @@ A plain Go request with a browser User-Agent, on a product page and a search pag
 | Lookfantastic | ✅ | `ProductGroup`: name, price per size. Every size carries the group's name. No EAN. | ✅ product links |
 | Cult Beauty | ✅ | same as Lookfantastic, same product numbers | ✅ product links |
 | ASOS | ✅ browser User-Agent only | `Product`: name with size. No price, no EAN. | ✅ browser User-Agent only |
-| John Lewis | ✅ browser User-Agent only | `Product`: name with size, price. No EAN. | ✅ browser User-Agent only |
+| John Lewis | ✅ browser User-Agent only | `Product`: name with size, price, and a barcode as `gtin12` | ✅ browser User-Agent only |
 | Space NK | ✅ | `ProductGroup`: one variant per shade, each with its own URL, price and `gtin13` | ✅ product links |
 | Selfridges | ✅ | `ProductGroup`: name without the brand, price and size per variant. No EAN. | ✅ product links; the link text has no brand, so search with the full product name |
 | Kylie Cosmetics | ✅ | `ProductGroup`: name, price in £ | ❌ the page loads, but its products are added by JavaScript, so it has no product links |
