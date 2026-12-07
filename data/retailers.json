@@ -30,6 +30,12 @@
     "search": "https://www.spacenk.com/uk/search?q={query}"
   },
   {
+    "id": "selfridges",
+    "name": "Selfridges",
+    "domain": "www.selfridges.com",
+    "search": "https://www.selfridges.com/GB/en/cat/?freeText={query}"
+  },
+  {
     "id": "boots",
     "name": "Boots",
     "domain": "www.boots.com"
@@ -38,5 +44,10 @@
     "id": "amazon",
     "name": "Amazon",
     "domain": "www.amazon.co.uk"
+  },
+  {
+    "id": "kyliecosmetics",
+    "name": "Kylie Cosmetics",
+    "domain": "kyliecosmetics.com"
   }
 ]

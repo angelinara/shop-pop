@@ -15,8 +15,9 @@ shop-pop is an empty scaffold.
   skill does the reasoning and the Go helpers do the work.
 - Add a whitelist of every shop I accept, `data/retailers.json`, so the input stays
   curated. Searchable shops, which the helpers search and fetch: Lookfantastic,
-  Cult Beauty, ASOS, John Lewis and Space NK. Screenshot-only shops, which block
-  automated requests: Boots and Amazon.
+  Cult Beauty, ASOS, John Lewis, Space NK and Selfridges. Screenshot-only shops,
+  which block automated requests or need JavaScript to show search results: Boots,
+  Amazon and Kylie Cosmetics.
 - Turn the `shop-pop` Go binary into three helpers for the skill:
   - `search <retailer> <query>` lists candidate product links on a shop.
   - `fetch <url>` returns a product page's schema.org JSON-LD, and nothing else.

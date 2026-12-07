@@ -11,6 +11,7 @@
 - [x] 2.4 Make the whitelist test load a small file of its own, so adding a shop doesn't break it
 - [x] 2.5 Add Boots and Amazon to `data/retailers.json` as screenshot-only shops, with no `search`
 - [x] 2.6 Update the checks: every offer's retailer and the product's `foundAt` are on the whitelist, and a `fetched` offer's retailer is searchable; test each
+- [x] 2.7 Add Selfridges as a searchable shop, with its search and product pages in `testdata/` and a test each, and Kylie Cosmetics as screenshot-only
 
 ## 3. `shop-pop fetch`
 

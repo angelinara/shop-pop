@@ -61,7 +61,8 @@ That shop's offer is saved with `source: "screenshot"`.
 `data/retailers.json` lists every shop I accept. A shop with a `search` URL is
 **searchable**: the helpers can reach it, so the skill searches and fetches it. A
 shop without one is **screenshot-only**, such as Boots and Amazon, which block
-automated requests: its offers come only from my screenshots.
+automated requests, or Kylie Cosmetics, whose search page needs JavaScript to show
+any products: its offers come only from my screenshots.
 - A screenshot from a shop that isn't on the whitelist is rejected, and the skill
   asks me to add the shop first. This keeps the collection curated.
 - Every offer's shop and the product's `foundAt` are IDs from the whitelist, so the
@@ -228,7 +229,7 @@ Tests run against saved pages in `testdata/`, so they never touch the network.
 - Should an out-of-stock offer be saved with a flag, or left out? This change leaves
   it out.
 
-## Research: what each shop gives (2026-12-01 and 2026-12-02)
+## Research: what each shop gives (2026-12-01 to 2026-12-07)
 
 A plain Go request with a browser User-Agent, on a product page and a search page:
 
@@ -239,7 +240,8 @@ A plain Go request with a browser User-Agent, on a product page and a search pag
 | ASOS | ✅ browser User-Agent only | `Product`: name with size. No price, no EAN. | ✅ browser User-Agent only |
 | John Lewis | ✅ browser User-Agent only | `Product`: name with size, price. No EAN. | ✅ browser User-Agent only |
 | Space NK | ✅ | `ProductGroup`: one variant per shade, each with its own URL, price and `gtin13` | ✅ product links |
+| Selfridges | ✅ | `ProductGroup`: name without the brand, price and size per variant. No EAN. | ✅ product links; the link text has no brand, so search with the full product name |
+| Kylie Cosmetics | ✅ | `ProductGroup`: name, price in £ | ❌ the page loads, but its products are added by JavaScript, so it has no product links |
 | Boots | ❌ bot wall | none | ❌ |
 
-Boots, and Amazon (untested, known to block automated requests), are on the
-whitelist as screenshot-only shops.
+Boots, Amazon and Kylie Cosmetics are on the whitelist as screenshot-only shops.

@@ -54,6 +54,7 @@ func TestExtractSavedPages(t *testing.T) {
 		{"spacenk-product.html", []string{"WebPage", "ProductGroup"}, []string{`"price":"21.00"`, `"gtin13":"8809803532549"`}},
 		{"johnlewis-product.html", []string{"Product", "Organization", "WebSite", "WebPage"}, []string{`"price":"60.00"`}},
 		{"asos-product.html", []string{"Product", "BreadcrumbList"}, []string{`Cicapair Gentle Foam Cleanser 150ml`}},
+		{"selfridges-product.html", []string{"BreadcrumbList", "ProductGroup"}, []string{`"price":"8.80"`, `"size":"30ml"`}},
 	}
 
 	for _, tt := range tests {

@@ -65,6 +65,13 @@ func TestLinksSavedPages(t *testing.T) {
 			query:  "laneige lip sleeping mask",
 			want:   "https://www.spacenk.com/uk/skincare/lipcare/lip-balm/lip-sleeping-mask-MUK200038638.html",
 		},
+		{
+			page:   "selfridges-search.html",
+			search: "https://www.selfridges.com/GB/en/cat/?freeText=the+ordinary+hyaluronic+acid+2%25+b5",
+			domain: "www.selfridges.com",
+			query:  "the ordinary hyaluronic acid 2% b5",
+			want:   "https://www.selfridges.com/GB/en/product/the-ordinary-hyaluronic-acid-2-b5_R04282312/",
+		},
 	}
 
 	for _, tt := range tests {
