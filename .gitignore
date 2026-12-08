@@ -2,6 +2,7 @@
 
 tmp
 /bin/
+/shop-pop
 website/dist/
 website/node_modules/
 website/.astro/
