@@ -10,7 +10,8 @@ import (
 	"time"
 )
 
-// Retailer is a shop the Go helpers can reach, from data/retailers.json.
+// Retailer is a shop on the whitelist, data/retailers.json. A shop with no Search
+// URL is screenshot-only.
 type Retailer struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
@@ -25,7 +26,8 @@ const (
 	// Fetched means the offer came from `shop-pop search` and `shop-pop fetch`, on a
 	// whitelisted shop.
 	Fetched Source = "fetched"
-	// Screenshot means the offer came from my screenshot, from any shop.
+	// Screenshot means the offer came from my screenshot, from any shop on the
+	// whitelist.
 	Screenshot Source = "screenshot"
 )
 

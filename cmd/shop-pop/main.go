@@ -9,53 +9,108 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/angelinara/shop-pop/internal/fetch"
+	"github.com/angelinara/shop-pop/internal/product"
+	"github.com/angelinara/shop-pop/internal/search"
 )
 
-const usage = "usage: shop-pop fetch <url>"
+const usage = `usage:
+  shop-pop fetch <url>
+  shop-pop search <retailer> <query>`
 
 // timeout stops a shop that never answers from hanging the skill.
 const timeout = 30 * time.Second
 
+// env is what the commands read from and write to, so tests can swap it.
+type env struct {
+	stdout    io.Writer
+	stderr    io.Writer
+	client    *http.Client
+	retailers string // path to the whitelist
+}
+
 func main() {
-	os.Exit(run(context.Background(), os.Args[1:], os.Stdout, os.Stderr, http.DefaultClient))
+	e := env{
+		stdout:    os.Stdout,
+		stderr:    os.Stderr,
+		client:    http.DefaultClient,
+		retailers: "data/retailers.json",
+	}
+
+	os.Exit(run(context.Background(), os.Args[1:], e))
 }
 
 // run runs the command in args and returns the exit code.
-func run(ctx context.Context, args []string, stdout, stderr io.Writer, client *http.Client) int {
-	if len(args) == 2 && args[0] == "fetch" {
-		err := runFetch(ctx, args[1], stdout, client)
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "shop-pop:", err)
+func run(ctx context.Context, args []string, e env) int {
+	var err error
 
-			return 1
-		}
+	switch {
+	case len(args) == 2 && args[0] == "fetch":
+		err = runFetch(ctx, e, args[1])
+	case len(args) >= 3 && args[0] == "search":
+		// The query may be quoted or not: search lookfantastic cicaplast baume b5
+		err = runSearch(ctx, e, args[1], strings.Join(args[2:], " "))
+	default:
+		_, _ = fmt.Fprintln(e.stderr, usage)
 
-		return 0
+		return 1
 	}
 
-	_, _ = fmt.Fprintln(stderr, usage)
+	if err != nil {
+		_, _ = fmt.Fprintln(e.stderr, "shop-pop:", err)
 
-	return 1
+		return 1
+	}
+
+	return 0
 }
 
-func runFetch(ctx context.Context, url string, stdout io.Writer, client *http.Client) error {
+func runFetch(ctx context.Context, e env, url string) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	page, err := fetch.Get(ctx, client, url)
+	page, err := fetch.Get(ctx, e.client, url)
 	if err != nil {
 		return fmt.Errorf("fetch: %w", err)
 	}
 
-	enc := json.NewEncoder(stdout)
+	return printJSON(e.stdout, page)
+}
+
+func runSearch(ctx context.Context, e env, retailer, query string) error {
+	retailers, err := product.LoadRetailers(e.retailers)
+	if err != nil {
+		return fmt.Errorf("search: %w", err)
+	}
+
+	i := slices.IndexFunc(retailers, func(r product.Retailer) bool { return r.ID == retailer })
+	if i < 0 {
+		return fmt.Errorf("search: retailer %q is not on the whitelist", retailer)
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	results, err := search.Find(ctx, e.client, retailers[i], query)
+	if err != nil {
+		return fmt.Errorf("search: %w", err)
+	}
+
+	return printJSON(e.stdout, results)
+}
+
+// printJSON writes v to w as indented JSON.
+func printJSON(w io.Writer, v any) error {
+	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 
-	err = enc.Encode(page)
+	err := enc.Encode(v)
 	if err != nil {
-		return fmt.Errorf("print page: %w", err)
+		return fmt.Errorf("print: %w", err)
 	}
 
 	return nil

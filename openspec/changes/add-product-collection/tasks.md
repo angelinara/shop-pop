@@ -22,7 +22,7 @@
 
 - [x] 4.1 Add an `internal/search` package that fills a shop's `search` URL, downloads the page, and returns up to ten `{name, url}` links on the shop's domain whose link text shares words with the query, best overlap first
 - [x] 4.2 Test against the saved search pages that the known product link is among the results
-- [ ] 4.3 Wire `search <retailer> <query>` into `cmd/shop-pop`, failing on a shop that isn't searchable
+- [x] 4.3 Wire `search <retailer> <query>` into `cmd/shop-pop`, failing on a shop that isn't searchable
 
 ## 5. `shop-pop add`
 
