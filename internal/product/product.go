@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -46,6 +47,30 @@ type Product struct {
 	EAN     string  `json:"ean,omitempty"`
 	FoundAt string  `json:"foundAt"`
 	Offers  []Offer `json:"offers"`
+}
+
+// Slug turns a product name into its file name, without .json: lowercase letters
+// and digits, with a hyphen for each run of anything else.
+func Slug(name string) string {
+	var b strings.Builder
+
+	hyphen := false
+
+	for _, r := range strings.ToLower(name) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			if hyphen && b.Len() > 0 {
+				b.WriteByte('-')
+			}
+
+			b.WriteRune(r)
+
+			hyphen = false
+		} else {
+			hyphen = true
+		}
+	}
+
+	return b.String()
 }
 
 // LoadRetailers reads the whitelist from path.

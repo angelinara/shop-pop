@@ -26,7 +26,7 @@
 
 ## 5. `shop-pop add`
 
-- [ ] 5.1 Make `add` read a product as JSON on stdin, check it, make the slug from the name, and write `data/products/<slug>.json`
+- [x] 5.1 Make `add` read a product as JSON on stdin, check it, make the slug from the name, and write `data/products/<slug>.json`
 - [ ] 5.2 When the file exists, replace the saved offer for each shop given and keep the other shops' offers
 - [ ] 5.3 Print the suggested commit message: `data: add`, `data: update` with one `shop old -> new` line per changed price, or `data: recheck`
 - [ ] 5.4 Test a new product, an update, a recheck, and that a failing product writes nothing

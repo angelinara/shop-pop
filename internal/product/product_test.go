@@ -226,3 +226,24 @@ func TestLoadRetailersBadJSON(t *testing.T) {
 	_, err := LoadRetailers(path)
 	require.EqualError(t, err, "parse retailers "+path+": unexpected end of JSON input")
 }
+
+// TestSlug checks that a product name becomes a file name of lowercase letters,
+// digits and single hyphens.
+func TestSlug(t *testing.T) {
+	tests := []struct {
+		name string
+		want string
+	}{
+		{"La Roche-Posay Cicaplast Baume B5 40ml", "la-roche-posay-cicaplast-baume-b5-40ml"},
+		{"The Ordinary Hyaluronic Acid 2% + B5", "the-ordinary-hyaluronic-acid-2-b5"},
+		{"  Balm -- 7.5ml!  ", "balm-7-5ml"},
+		{"Crème de la Mer", "cr-me-de-la-mer"},
+		{"%%%", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, Slug(tt.name))
+		})
+	}
+}
