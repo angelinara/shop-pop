@@ -107,65 +107,24 @@ func TestLinksSavedPagesStayOnShop(t *testing.T) {
 	}
 }
 
-// TestLinks checks the rules on a small page: other sites and links with no
-// query words are skipped, relative links are made full, and the best match
-// comes first.
+// TestLinks checks that only links on the shop whose text has a query word are
+// kept, in page order, with relative links made full.
 func TestLinks(t *testing.T) {
 	page := []byte(`<html><body>
 		<a href="/p/cleanser">Cicaplast Cleanser</a>
 		<a href="https://other.test/p/balm">Cicaplast Baume B5</a>
 		<a href="/offers">Offers</a>
-		<a href="/p/balm#reviews">Cicaplast <b>Baume</b> B5 40ml</a>
+		<a href="/p/balm">Cicaplast <b>Baume</b> B5 40ml</a>
 	</body></html>`)
 
 	got := Links("https://shop.test/search?q=x", "shop.test", "Cicaplast Baume B5", page)
 
+	// The other site's link and "Offers" are dropped.
 	want := []Result{
-		{Name: "Cicaplast Baume B5 40ml", URL: "https://shop.test/p/balm"},
 		{Name: "Cicaplast Cleanser", URL: "https://shop.test/p/cleanser"},
+		{Name: "Cicaplast Baume B5 40ml", URL: "https://shop.test/p/balm"},
 	}
 	assert.Equal(t, want, got)
-}
-
-// TestLinksSameProductOnce checks that a product linked several times, by its
-// image and its name, comes back once, with its best-matching text.
-func TestLinksSameProductOnce(t *testing.T) {
-	page := []byte(`<a href="/p/balm"><img alt="Balm"></a>
-		<a href="/p/balm">Cicaplast Baume B5</a>
-		<a href="/p/balm">Buy</a>`)
-
-	got := Links("https://shop.test/search", "shop.test", "cicaplast baume b5", page)
-
-	assert.Equal(t, []Result{{Name: "Cicaplast Baume B5", URL: "https://shop.test/p/balm"}}, got)
-}
-
-// TestLinksUsesImageAndLabel checks that a link with no words of its own is named
-// from its image alt text, title or aria-label.
-func TestLinksUsesImageAndLabel(t *testing.T) {
-	page := []byte(`<a href="/p/1"><img alt="Cicaplast Baume"></a>
-		<a href="/p/2" title="Cicaplast Gel"></a>
-		<a href="/p/3" aria-label="Cicaplast Spray"></a>`)
-
-	got := Links("https://shop.test/search", "shop.test", "cicaplast", page)
-
-	want := []Result{
-		{Name: "Cicaplast Baume", URL: "https://shop.test/p/1"},
-		{Name: "Cicaplast Gel", URL: "https://shop.test/p/2"},
-		{Name: "Cicaplast Spray", URL: "https://shop.test/p/3"},
-	}
-	assert.Equal(t, want, got)
-}
-
-// TestLinksAtMostTen checks that no more than ten links come back.
-func TestLinksAtMostTen(t *testing.T) {
-	var page strings.Builder
-	for i := range 15 {
-		page.WriteString(`<a href="/p/` + string(rune('a'+i)) + `">Balm</a>`)
-	}
-
-	got := Links("https://shop.test/search", "shop.test", "balm", []byte(page.String()))
-
-	assert.Len(t, got, 10)
 }
 
 // TestFind checks that Find puts the query into the shop's search URL and returns

@@ -98,9 +98,8 @@ JSON-LD varies (see Research), and that's accepted rather than worked around.
 
 **5. `search` returns links from each shop's own search page.**
 `search` fills a searchable shop's `search` URL from the whitelist with the query, downloads
-the page with a browser User-Agent, and returns up to ten `{name, url}` candidates:
-links on the shop's domain whose link text shares words with the query, best
-overlap first. The skill decides which, if any, are the product.
+the page with a browser User-Agent, and returns `{name, url}` candidates: the
+links on the shop's domain whose text includes a word of the query. The skill decides which, if any, are the product.
 
 **6. The link is what matters most.**
 A `fetched` offer always has its link, from `search`. Its price is filled in when
