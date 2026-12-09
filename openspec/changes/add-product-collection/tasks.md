@@ -30,7 +30,7 @@
 - [x] 5.2 When the file exists, replace the saved offer for each shop given and keep the other shops' offers
 - [x] 5.3 Print the suggested commit message: `data: add`, `data: update` with one `shop old -> new` line per changed price, or `data: recheck`
 - [x] 5.4 Test a new product, an update, a recheck, and that a failing product writes nothing
-- [ ] 5.5 Remove `internal/greet` and the placeholder output
+- [x] 5.5 Remove `internal/greet` and the placeholder output
 
 ## 6. `/shop-add` skill
 
