@@ -25,24 +25,31 @@ func shopServer(t *testing.T) *httptest.Server {
 	require.NoError(t, err)
 
 	// A web server on this machine, so no test touches the internet.
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/p/1":
-			// The product page answers with the saved page.
-			_, _ = w.Write(body)
-		case "/search":
-			// The search page links to one product named after the query.
-			_, _ = w.Write([]byte(`<a href="/p/1">` + html.EscapeString(r.URL.Query().Get("q")) + `</a>`))
-		default:
-			// Any other page answers like a shop that blocks us.
-			w.WriteHeader(http.StatusForbidden)
-		}
-	}))
+	srv := httptest.NewServer(shop{product: body})
 
 	// Stop the server when the test ends.
 	t.Cleanup(srv.Close)
 
 	return srv
+}
+
+// shop answers the fake shop's pages.
+type shop struct {
+	product []byte // the page served at /p/1
+}
+
+func (s shop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	switch r.URL.Path {
+	case "/p/1":
+		// The product page answers with the saved page.
+		_, _ = w.Write(s.product)
+	case "/search":
+		// The search page links to one product named after the query.
+		_, _ = w.Write([]byte(`<a href="/p/1">` + html.EscapeString(r.URL.Query().Get("q")) + `</a>`))
+	default:
+		// Any other page answers like a shop that blocks us.
+		w.WriteHeader(http.StatusForbidden)
+	}
 }
 
 // whitelist writes a whitelist with the fake shop, which is searchable, and Boots,

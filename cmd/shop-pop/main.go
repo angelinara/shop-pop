@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 
@@ -52,15 +51,25 @@ func main() {
 
 // run runs the command in args and returns the exit code.
 func run(ctx context.Context, args []string, e env) int {
+	// The command, like fetch, and the words after it.
+	var (
+		cmd  string
+		rest []string
+	)
+
+	if len(args) > 0 {
+		cmd, rest = args[0], args[1:]
+	}
+
 	var err error
 
 	switch {
-	case len(args) == 2 && args[0] == "fetch":
-		err = runFetch(ctx, e, args[1])
-	case len(args) >= 3 && args[0] == "search":
+	case cmd == "fetch" && len(rest) == 1:
+		err = runFetch(ctx, e, rest[0])
+	case cmd == "search" && len(rest) >= 2:
 		// The query may be quoted or not: search lookfantastic cicaplast baume b5
-		err = runSearch(ctx, e, args[1], strings.Join(args[2:], " "))
-	case len(args) == 1 && args[0] == "add":
+		err = runSearch(ctx, e, rest[0], strings.Join(rest[1:], " "))
+	case cmd == "add" && len(rest) == 0:
 		err = runAdd(e)
 	default:
 		_, _ = fmt.Fprintln(e.stderr, usage)
@@ -95,20 +104,31 @@ func runSearch(ctx context.Context, e env, retailer, query string) error {
 		return fmt.Errorf("search: %w", err)
 	}
 
-	i := slices.IndexFunc(retailers, func(r product.Retailer) bool { return r.ID == retailer })
-	if i < 0 {
+	r, ok := findRetailer(retailers, retailer)
+	if !ok {
 		return fmt.Errorf("search: retailer %q is not on the whitelist", retailer)
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	results, err := search.Find(ctx, e.client, retailers[i], query)
+	results, err := search.Find(ctx, e.client, r, query)
 	if err != nil {
 		return fmt.Errorf("search: %w", err)
 	}
 
 	return printJSON(e.stdout, results)
+}
+
+// findRetailer returns the retailer with this id, and whether it's on the list.
+func findRetailer(retailers []product.Retailer, id string) (product.Retailer, bool) {
+	for _, r := range retailers {
+		if r.ID == id {
+			return r, true
+		}
+	}
+
+	return product.Retailer{}, false
 }
 
 // added is what add prints.

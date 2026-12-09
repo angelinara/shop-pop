@@ -61,7 +61,7 @@ func Download(ctx context.Context, client *http.Client, pageURL string) ([]byte,
 		return nil, fmt.Errorf("get %s: %w", pageURL, err)
 	}
 
-	defer func() { _ = resp.Body.Close() }() // a close error can't change a page already read
+	defer closeBody(resp.Body)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("get %s: status %d", pageURL, resp.StatusCode)
@@ -162,4 +162,10 @@ func isProductType(t any) bool {
 	}
 
 	return false
+}
+
+// closeBody closes a response body. A close error can't change a page already
+// read, so it's dropped.
+func closeBody(body io.Closer) {
+	_ = body.Close()
 }

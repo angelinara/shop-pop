@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -75,7 +76,7 @@ func Slug(name string) string {
 
 // LoadRetailers reads the whitelist from path.
 func LoadRetailers(path string) ([]Retailer, error) {
-	data, err := os.ReadFile(path) //nolint:gosec // path is the repo's own whitelist
+	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return nil, fmt.Errorf("read retailers: %w", err)
 	}

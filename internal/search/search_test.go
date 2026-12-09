@@ -18,7 +18,7 @@ import (
 func readPage(t *testing.T, name string) []byte {
 	t.Helper()
 
-	body, err := os.ReadFile(filepath.Join("testdata", name)) //nolint:gosec // test pages in testdata
+	body, err := os.ReadFile(filepath.Clean(filepath.Join("testdata", name)))
 	require.NoError(t, err)
 
 	return body
@@ -171,12 +171,9 @@ func TestLinksAtMostTen(t *testing.T) {
 // TestFind checks that Find puts the query into the shop's search URL and returns
 // the links on the page it gets back.
 func TestFind(t *testing.T) {
-	var gotQuery string
+	page := &searchPage{}
 
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotQuery = r.URL.Query().Get("q")
-		_, _ = w.Write([]byte(`<a href="/p/balm">Cicaplast Baume B5</a>`))
-	}))
+	srv := httptest.NewServer(page)
 	defer srv.Close()
 
 	host, err := url.Parse(srv.URL)
@@ -187,7 +184,7 @@ func TestFind(t *testing.T) {
 	got, err := Find(t.Context(), srv.Client(), shop, "cicaplast baume b5")
 	require.NoError(t, err)
 
-	assert.Equal(t, "cicaplast baume b5", gotQuery)
+	assert.Equal(t, "cicaplast baume b5", page.query)
 	assert.Equal(t, []Result{{Name: "Cicaplast Baume B5", URL: srv.URL + "/p/balm"}}, got)
 }
 
@@ -203,13 +200,26 @@ func TestFindNotSearchable(t *testing.T) {
 
 // TestFindBadStatus checks that a blocked search page fails with its status code.
 func TestFindBadStatus(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusForbidden)
-	}))
+	srv := httptest.NewServer(http.HandlerFunc(forbidden))
 	defer srv.Close()
 
 	shop := product.Retailer{ID: "shop", Search: srv.URL + "/search?q={query}"}
 
 	_, err := Find(t.Context(), srv.Client(), shop, "balm")
 	require.EqualError(t, err, "search shop: get "+srv.URL+"/search?q=balm: status 403")
+}
+
+// searchPage answers with one product link and remembers the query it was sent.
+type searchPage struct {
+	query string
+}
+
+func (p *searchPage) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	p.query = r.URL.Query().Get("q")
+	_, _ = w.Write([]byte(`<a href="/p/balm">Cicaplast Baume B5</a>`))
+}
+
+// forbidden answers every request like a shop that blocks us.
+func forbidden(w http.ResponseWriter, _ *http.Request) {
+	w.WriteHeader(http.StatusForbidden)
 }

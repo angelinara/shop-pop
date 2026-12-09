@@ -16,7 +16,7 @@ import (
 func readPage(t *testing.T, name string) []byte {
 	t.Helper()
 
-	body, err := os.ReadFile(filepath.Join("testdata", name)) //nolint:gosec // test pages in testdata
+	body, err := os.ReadFile(filepath.Clean(filepath.Join("testdata", name)))
 	require.NoError(t, err)
 
 	return body
@@ -145,28 +145,39 @@ func TestExtractNoProduct(t *testing.T) {
 func TestGet(t *testing.T) {
 	body := readPage(t, "johnlewis-product.html")
 
-	var gotAgent string
+	page := &recorder{body: body}
 
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotAgent = r.Header.Get("User-Agent")
-		_, _ = w.Write(body)
-	}))
+	srv := httptest.NewServer(page)
 	defer srv.Close()
 
 	got, err := Get(t.Context(), srv.Client(), srv.URL+"/p109272661")
 	require.NoError(t, err)
 
 	assert.Len(t, got.JSONLD, 4)
-	assert.Equal(t, userAgent, gotAgent)
+	assert.Equal(t, userAgent, page.agent)
 }
 
 // TestGetBadStatus checks that a non-200 response fails with its status code.
 func TestGetBadStatus(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusForbidden)
-	}))
+	srv := httptest.NewServer(http.HandlerFunc(forbidden))
 	defer srv.Close()
 
 	_, err := Get(t.Context(), srv.Client(), srv.URL)
 	require.EqualError(t, err, "get "+srv.URL+": status 403")
+}
+
+// recorder serves body and remembers the User-Agent it was sent.
+type recorder struct {
+	body  []byte
+	agent string
+}
+
+func (p *recorder) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	p.agent = r.Header.Get("User-Agent")
+	_, _ = w.Write(p.body)
+}
+
+// forbidden answers every request like a shop that blocks us.
+func forbidden(w http.ResponseWriter, _ *http.Request) {
+	w.WriteHeader(http.StatusForbidden)
 }
