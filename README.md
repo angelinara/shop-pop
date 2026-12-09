@@ -9,3 +9,24 @@ just test    # go test and vitest
 just build   # bin/shop-pop and website/dist/
 just run     # run the site at http://localhost:4321
 ```
+
+## Architecture
+
+```mermaid
+flowchart LR
+    you([You]) -->|1. /shop-add| skill[Skill]
+    you -.->|1. screenshot| skill
+
+    skill -->|2. search| search[shop-pop search]
+    search -->|3. links| skill
+
+    skill -->|4. fetch| fetch[shop-pop fetch]
+    fetch -->|5. JSON-LD| skill
+
+    skill -->|6. add| add[shop-pop add]
+    add -->|7. save| data[(data/products/*.json)]
+    data -->|8. build| site[Astro site]
+
+    shops[(Shop websites)] --- search
+    shops --- fetch
+```
