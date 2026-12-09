@@ -247,3 +247,103 @@ func TestSlug(t *testing.T) {
 		})
 	}
 }
+
+// TestMerge checks that each new offer replaces the saved one for its shop, a new
+// shop's offer is added, and the other shops' offers stay.
+func TestMerge(t *testing.T) {
+	old, now, asos := 1100, 960, 1000
+
+	saved := Product{
+		Name:    "Cicaplast Baume B5",
+		FoundAt: "lookfantastic",
+		Offers: []Offer{
+			{Retailer: "lookfantastic", Source: Fetched, URL: "https://lf.test/p", PricePence: &old, Checked: "2026-12-01"},
+			{Retailer: "boots", Source: Screenshot, Checked: "2026-12-01"},
+		},
+	}
+
+	newer := Product{
+		Name:    "Cicaplast Baume B5",
+		EAN:     "3337875683878",
+		FoundAt: "asos",
+		Offers: []Offer{
+			{Retailer: "lookfantastic", Source: Fetched, URL: "https://lf.test/p", PricePence: &now, Checked: "2026-12-08"},
+			{Retailer: "asos", Source: Fetched, URL: "https://asos.test/p", PricePence: &asos, Checked: "2026-12-08"},
+		},
+	}
+
+	got := saved.Merge(newer)
+
+	// Lookfantastic is replaced, Boots stays, and ASOS is added at the end.
+	want := []Offer{newer.Offers[0], saved.Offers[1], newer.Offers[1]}
+	assert.Equal(t, want, got.Offers)
+
+	// foundAt stays where the product was first found.
+	assert.Equal(t, "lookfantastic", got.FoundAt)
+
+	// The missing EAN is filled in.
+	assert.Equal(t, "3337875683878", got.EAN)
+
+	// The saved product is not changed.
+	assert.Equal(t, &old, saved.Offers[0].PricePence)
+}
+
+// TestMergeKeepsSavedEAN checks that a saved EAN isn't replaced.
+func TestMergeKeepsSavedEAN(t *testing.T) {
+	saved := Product{EAN: "111"}
+
+	got := saved.Merge(Product{EAN: "222"})
+
+	// The saved EAN wins.
+	assert.Equal(t, "111", got.EAN)
+}
+
+// TestCommitMessage checks the message for a new product, a price change, a
+// recheck, and a change that isn't a price.
+func TestCommitMessage(t *testing.T) {
+	old, now := 1100, 960
+
+	saved := Product{
+		Name: "Cicaplast",
+		Offers: []Offer{
+			{Retailer: "lookfantastic", PricePence: &old, Checked: "2026-12-01"},
+		},
+	}
+
+	cheaper := Product{
+		Name: "Cicaplast",
+		Offers: []Offer{
+			{Retailer: "lookfantastic", PricePence: &now, Checked: "2026-12-08"},
+			{Retailer: "asos", PricePence: &old, Checked: "2026-12-08"},
+		},
+	}
+
+	rechecked := Product{
+		Name: "Cicaplast",
+		Offers: []Offer{
+			{Retailer: "lookfantastic", PricePence: &old, Checked: "2026-12-08"},
+		},
+	}
+
+	withEAN := rechecked
+	withEAN.EAN = "3337875683878"
+
+	tests := []struct {
+		name  string
+		saved *Product
+		p     Product
+		want  string
+	}{
+		{"new product", nil, saved, "data: add cicaplast"},
+		{"price changes", &saved, cheaper, "data: update cicaplast\n\nlookfantastic 11.00 -> 9.60\nasos none -> 11.00"},
+		{"only dates moved", &saved, rechecked, "data: recheck cicaplast"},
+		{"barcode added", &saved, withEAN, "data: update cicaplast"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// The message matches the change.
+			assert.Equal(t, tt.want, CommitMessage("cicaplast", tt.saved, tt.p))
+		})
+	}
+}

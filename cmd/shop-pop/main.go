@@ -5,8 +5,10 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -133,7 +135,8 @@ func findRetailer(retailers []product.Retailer, id string) (product.Retailer, bo
 
 // added is what add prints.
 type added struct {
-	File string `json:"file"`
+	File   string `json:"file"`
+	Commit string `json:"commit"`
 }
 
 // runAdd reads a product as JSON on stdin, checks it, and writes it to its file.
@@ -165,10 +168,16 @@ func runAdd(e env) error {
 
 	path := filepath.Join(e.products, slug+".json")
 
-	// Updating a product that's already saved comes in task 5.2.
-	_, err = os.Stat(path)
-	if err == nil {
-		return fmt.Errorf("add: %s already exists", path)
+	saved, err := loadSaved(path)
+
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		// A new product: nothing is saved yet.
+	case err != nil:
+		return fmt.Errorf("add: %w", err)
+	default:
+		// A product that's already saved keeps its other shops' offers.
+		p = saved.Merge(p)
 	}
 
 	data, err := json.MarshalIndent(p, "", "  ")
@@ -186,7 +195,25 @@ func runAdd(e env) error {
 		return fmt.Errorf("add: %w", err)
 	}
 
-	return printJSON(e.stdout, added{File: path})
+	return printJSON(e.stdout, added{File: path, Commit: product.CommitMessage(slug, saved, p)})
+}
+
+// loadSaved returns the product saved at path. The error is fs.ErrNotExist if
+// there's none.
+func loadSaved(path string) (*product.Product, error) {
+	data, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		return nil, fmt.Errorf("read saved product: %w", err)
+	}
+
+	var saved product.Product
+
+	err = json.Unmarshal(data, &saved)
+	if err != nil {
+		return nil, fmt.Errorf("parse saved product %s: %w", path, err)
+	}
+
+	return &saved, nil
 }
 
 // printJSON writes v to w as indented JSON.

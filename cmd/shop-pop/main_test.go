@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -219,6 +220,142 @@ func TestUsage(t *testing.T) {
 
 			// The usage is printed.
 			assert.Equal(t, usage+"\n", stderr.String())
+		})
+	}
+}
+
+// addEnv returns an env for add that reads input and saves into a products folder
+// that doesn't exist yet.
+func addEnv(t *testing.T, input string, stdout, stderr *bytes.Buffer) env {
+	t.Helper()
+
+	e := testEnv(t, shopServer(t), stdout, stderr)
+	e.stdin = strings.NewReader(input)
+	e.products = filepath.Join(t.TempDir(), "products")
+
+	return e
+}
+
+// readProduct reads the saved file at path.
+func readProduct(t *testing.T, path string) string {
+	t.Helper()
+
+	data, err := os.ReadFile(filepath.Clean(path))
+	require.NoError(t, err)
+
+	return string(data)
+}
+
+// The product saved first, then the changes made to it.
+const (
+	first = `{"name":"Cicaplast Baume B5","foundAt":"boots","offers":[
+		{"retailer":"boots","source":"screenshot","pricePence":1100,"checked":"2026-12-01"},
+		{"retailer":"shop","source":"fetched","url":"https://shop.test/p/1","pricePence":1200,"checked":"2026-12-01"}]}`
+	cheaper = `{"name":"Cicaplast Baume B5","foundAt":"boots","offers":[
+		{"retailer":"boots","source":"screenshot","pricePence":960,"checked":"2026-12-08"}]}`
+	recheck = `{"name":"Cicaplast Baume B5","foundAt":"boots","offers":[
+		{"retailer":"boots","source":"screenshot","pricePence":1100,"checked":"2026-12-08"}]}`
+)
+
+// TestAddNew checks that add saves a new product to its file and suggests
+// "data: add".
+func TestAddNew(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+
+	e := addEnv(t, first, &stdout, &stderr)
+
+	code := run(t.Context(), []string{"add"}, e)
+	require.Equal(t, 0, code, stderr.String())
+
+	// The file is named after the product.
+	path := filepath.Join(e.products, "cicaplast-baume-b5.json")
+	assert.JSONEq(t, `{"file":"`+path+`","commit":"data: add cicaplast-baume-b5"}`, stdout.String())
+
+	// The file holds the product.
+	assert.JSONEq(t, first, readProduct(t, path))
+}
+
+// TestAddUpdate checks that adding a saved product again replaces only the offers
+// given, and suggests the right message.
+func TestAddUpdate(t *testing.T) {
+	tests := []struct {
+		name   string
+		input  string
+		boots  string
+		commit string
+	}{
+		{
+			name:   "price changed",
+			input:  cheaper,
+			boots:  `{"retailer":"boots","source":"screenshot","pricePence":960,"checked":"2026-12-08"}`,
+			commit: `data: update cicaplast-baume-b5\n\nboots 11.00 -> 9.60`,
+		},
+		{
+			name:   "only the date moved",
+			input:  recheck,
+			boots:  `{"retailer":"boots","source":"screenshot","pricePence":1100,"checked":"2026-12-08"}`,
+			commit: "data: recheck cicaplast-baume-b5",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+
+			e := addEnv(t, first, &stdout, &stderr)
+			require.Equal(t, 0, run(t.Context(), []string{"add"}, e), stderr.String())
+
+			// Add the same product again, into the same folder.
+			stdout.Reset()
+			e.stdin = strings.NewReader(tt.input)
+
+			code := run(t.Context(), []string{"add"}, e)
+			require.Equal(t, 0, code, stderr.String())
+
+			path := filepath.Join(e.products, "cicaplast-baume-b5.json")
+			assert.JSONEq(t, `{"file":"`+path+`","commit":"`+tt.commit+`"}`, stdout.String())
+
+			// Boots is replaced and the shop's offer stays.
+			want := `{"name":"Cicaplast Baume B5","foundAt":"boots","offers":[` + tt.boots + `,
+				{"retailer":"shop","source":"fetched","url":"https://shop.test/p/1","pricePence":1200,"checked":"2026-12-01"}]}`
+			assert.JSONEq(t, want, readProduct(t, path))
+		})
+	}
+}
+
+// TestAddFails checks that a product add can't read or that fails its checks
+// prints the error, exits 1, and writes nothing.
+func TestAddFails(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{"not JSON", `cicaplast`, "shop-pop: add: read product: invalid character 'c' looking for beginning of value"},
+		{"unknown field", `{"title":"Cicaplast"}`, `shop-pop: add: read product: json: unknown field "title"`},
+		{"shop off the whitelist", `{"name":"Cicaplast","foundAt":"boots","offers":[{"retailer":"superdrug","source":"screenshot","checked":"2026-12-08"}]}`, "shop-pop: add: offer 1 (superdrug): retailer is not on the whitelist"},
+		{"name with no letters", `{"name":"%%%","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot","checked":"2026-12-08"}]}`, `shop-pop: add: name "%%%" has no letters or digits for a file name`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+
+			e := addEnv(t, tt.input, &stdout, &stderr)
+
+			code := run(t.Context(), []string{"add"}, e)
+
+			// Exit code 1 means it failed.
+			assert.Equal(t, 1, code)
+
+			// Nothing is printed as output.
+			assert.Empty(t, stdout.String())
+
+			// The error is printed.
+			assert.Equal(t, tt.want+"\n", stderr.String())
+
+			// No products folder was made, so nothing was written.
+			assert.NoDirExists(t, e.products)
 		})
 	}
 }

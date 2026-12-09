@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"time"
 )
@@ -72,6 +74,95 @@ func Slug(name string) string {
 	}
 
 	return b.String()
+}
+
+// Merge returns the saved product p updated with newer. Each of newer's offers
+// replaces p's offer for that shop, or is added if p has none, and p's other
+// offers stay. The name and foundAt stay as saved, and the EAN is filled in if
+// p has none.
+func (p Product) Merge(newer Product) Product {
+	merged := p
+	merged.Offers = slices.Clone(p.Offers)
+
+	if merged.EAN == "" {
+		merged.EAN = newer.EAN
+	}
+
+	for _, o := range newer.Offers {
+		i := offerFor(merged.Offers, o.Retailer)
+		if i < 0 {
+			merged.Offers = append(merged.Offers, o)
+		} else {
+			merged.Offers[i] = o
+		}
+	}
+
+	return merged
+}
+
+// offerFor returns the index of retailer's offer in offers, or -1.
+func offerFor(offers []Offer, retailer string) int {
+	for i, o := range offers {
+		if o.Retailer == retailer {
+			return i
+		}
+	}
+
+	return -1
+}
+
+// CommitMessage returns the commit message for saving product p as slug. saved is
+// the product before, or nil if it's new. A changed price gets a line like
+// "lookfantastic 11.00 -> 9.60", and a save where only the checked dates moved is
+// a recheck.
+func CommitMessage(slug string, saved *Product, p Product) string {
+	if saved == nil {
+		return "data: add " + slug
+	}
+
+	var lines []string
+
+	for _, o := range p.Offers {
+		var old *int
+
+		i := offerFor(saved.Offers, o.Retailer)
+		if i >= 0 {
+			old = saved.Offers[i].PricePence
+		}
+
+		if price(old) != price(o.PricePence) {
+			lines = append(lines, o.Retailer+" "+price(old)+" -> "+price(o.PricePence))
+		}
+	}
+
+	if len(lines) > 0 {
+		return "data: update " + slug + "\n\n" + strings.Join(lines, "\n")
+	}
+
+	if reflect.DeepEqual(withoutDates(*saved), withoutDates(p)) {
+		return "data: recheck " + slug
+	}
+
+	return "data: update " + slug
+}
+
+// price writes pence as pounds, like 9.60, or "none".
+func price(pence *int) string {
+	if pence == nil {
+		return "none"
+	}
+
+	return fmt.Sprintf("%d.%02d", *pence/100, *pence%100)
+}
+
+// withoutDates returns p with every offer's checked date cleared.
+func withoutDates(p Product) Product {
+	p.Offers = slices.Clone(p.Offers)
+	for i := range p.Offers {
+		p.Offers[i].Checked = ""
+	}
+
+	return p
 }
 
 // LoadRetailers reads the whitelist from path.
