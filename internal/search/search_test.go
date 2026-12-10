@@ -182,3 +182,32 @@ func (p *searchPage) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func forbidden(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusForbidden)
 }
+
+// TestAll checks that All searches each searchable shop except the one skipped,
+// and gives a blocked shop its error instead of links.
+func TestAll(t *testing.T) {
+	open := httptest.NewServer(&searchPage{})
+	defer open.Close()
+
+	blocked := httptest.NewServer(http.HandlerFunc(forbidden))
+	defer blocked.Close()
+
+	openHost, err := url.Parse(open.URL)
+	require.NoError(t, err)
+
+	retailers := []product.Retailer{
+		{ID: "open", Domain: openHost.Host, Search: open.URL + "/search?q={query}"},
+		{ID: "blocked", Search: blocked.URL + "/search?q={query}"},
+		{ID: "skipped", Search: open.URL + "/search?q={query}"},
+		{ID: "boots"},
+	}
+
+	got := All(t.Context(), http.DefaultClient, retailers, "skipped", "cicaplast")
+
+	// Boots has no search URL, and "skipped" is the shop to skip.
+	want := []Shop{
+		{Retailer: "open", Results: []Result{{Name: "Cicaplast Baume B5", URL: open.URL + "/p/balm"}}},
+		{Retailer: "blocked", Error: "search blocked: get " + blocked.URL + "/search?q=cicaplast: status 403"},
+	}
+	assert.Equal(t, want, got)
+}

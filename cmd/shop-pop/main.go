@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"io/fs"
@@ -22,11 +23,14 @@ import (
 
 const usage = `usage:
   shop-pop fetch <url>
-  shop-pop search <retailer> <query>
+  shop-pop search [--except <retailer>] <query>
   shop-pop add < product.json`
 
 // timeout stops a shop that never answers from hanging the skill.
 const timeout = 30 * time.Second
+
+// errUsage means the arguments are wrong, so run prints the usage.
+var errUsage = errors.New("usage")
 
 // env is what the commands read from and write to, so tests can swap it.
 type env struct {
@@ -70,12 +74,15 @@ func run(ctx context.Context, args []string, e env) int {
 	switch {
 	case cmd == "fetch" && len(rest) == 1:
 		err = runFetch(ctx, e, rest[0])
-	case cmd == "search" && len(rest) >= 2:
-		// The query may be quoted or not: search lookfantastic cicaplast baume b5
-		err = runSearch(ctx, e, rest[0], strings.Join(rest[1:], " "))
+	case cmd == "search":
+		err = runSearch(ctx, e, rest)
 	case cmd == "add" && len(rest) == 0:
 		err = runAdd(e)
 	default:
+		err = errUsage
+	}
+
+	if errors.Is(err, errUsage) {
 		_, _ = fmt.Fprintln(e.stderr, usage)
 
 		return 1
@@ -102,26 +109,37 @@ func runFetch(ctx context.Context, e env, url string) error {
 	return printJSON(e.stdout, page)
 }
 
-func runSearch(ctx context.Context, e env, retailer, query string) error {
+// runSearch searches every searchable shop. The query may be quoted or not:
+// search --except boots cicaplast baume b5
+func runSearch(ctx context.Context, e env, args []string) error {
+	flags := flag.NewFlagSet("search", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+
+	except := flags.String("except", "", "the shop to skip")
+
+	err := flags.Parse(args)
+	if err != nil {
+		return errUsage
+	}
+
+	query := strings.Join(flags.Args(), " ")
+	if query == "" {
+		return errUsage
+	}
+
 	retailers, err := product.LoadRetailers(e.retailers)
 	if err != nil {
 		return fmt.Errorf("search: %w", err)
 	}
 
-	r, ok := findRetailer(retailers, retailer)
-	if !ok {
-		return fmt.Errorf("search: retailer %q is not on the whitelist", retailer)
+	_, onList := findRetailer(retailers, *except)
+	if *except != "" && !onList {
+		return fmt.Errorf("search: retailer %q is not on the whitelist", *except)
 	}
 
-	ctx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
+	shops := search.All(ctx, e.client, retailers, *except, query)
 
-	results, err := search.Find(ctx, e.client, r, query)
-	if err != nil {
-		return fmt.Errorf("search: %w", err)
-	}
-
-	return printJSON(e.stdout, results)
+	return printJSON(e.stdout, shops)
 }
 
 // findRetailer returns the retailer with this id, and whether it's on the list.

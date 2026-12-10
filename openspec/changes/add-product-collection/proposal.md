@@ -19,7 +19,8 @@ shop-pop is an empty scaffold.
   which block automated requests or need JavaScript to show search results: Boots,
   Amazon and Kylie Cosmetics.
 - Turn the `shop-pop` Go binary into three helpers for the skill:
-  - `search <retailer> <query>` lists candidate product links on a shop.
+  - `search [--except <retailer>] <query>` lists candidate product links on every
+    searchable shop.
   - `fetch <url>` returns a product page's schema.org JSON-LD, and nothing else.
   - `add` checks a product and writes its file, or updates an existing one.
 - Store one JSON file per product in `data/products/`, committed to git. Git is the

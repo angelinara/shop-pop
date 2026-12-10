@@ -12,7 +12,7 @@ saved. The site is static, so the collection is built into it.
 ```
 /shop-add <screenshots of one product>
    ├─  Claude reads the screenshots          name, size, price, shop
-   ├─▶ shop-pop search <retailer> "<name>"   per searchable shop → candidate links
+   ├─▶ shop-pop search "<name>"              every searchable shop → candidate links
    ├─  Claude: same product and size?        judgment
    ├─▶ shop-pop fetch <candidate>            JSON-LD: price, EAN, name, if present
    ├─  I confirm the matches                 each verdict logged for distill

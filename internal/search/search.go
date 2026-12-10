@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"golang.org/x/net/html"
 
@@ -39,6 +40,51 @@ func Find(ctx context.Context, client *http.Client, r product.Retailer, query st
 	}
 
 	return Links(pageURL, r.Domain, query, body), nil
+}
+
+// timeout stops a shop that never answers from holding up the others.
+const timeout = 30 * time.Second
+
+// Shop is one shop's links, or why it couldn't be searched.
+type Shop struct {
+	Retailer string   `json:"retailer"`
+	Results  []Result `json:"results,omitempty"`
+	Error    string   `json:"error,omitempty"`
+}
+
+// All searches every searchable shop for query, except the one with id except.
+func All(ctx context.Context, client *http.Client, retailers []product.Retailer, except, query string) []Shop {
+	shops := []Shop{}
+
+	for _, r := range retailers {
+		if r.Search == "" || r.ID == except {
+			continue
+		}
+
+		shop := findOne(ctx, client, r, query)
+		shops = append(shops, shop)
+	}
+
+	return shops
+}
+
+// findOne searches one shop, giving it its own timeout.
+func findOne(ctx context.Context, client *http.Client, r product.Retailer, query string) Shop {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	shop := Shop{Retailer: r.ID}
+
+	results, err := Find(ctx, client, r, query)
+	if err != nil {
+		shop.Error = err.Error()
+
+		return shop
+	}
+
+	shop.Results = results
+
+	return shop
 }
 
 // Links returns the links on domain whose text has a word of query.

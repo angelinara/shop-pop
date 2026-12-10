@@ -126,52 +126,53 @@ func TestFetchFails(t *testing.T) {
 	assert.Equal(t, "shop-pop: fetch: get "+srv.URL+"/blocked: status 403\n", stderr.String())
 }
 
-// TestSearch checks that search finds the shop on the whitelist, searches it, and
-// prints the links as JSON.
+// TestSearch checks that search searches every searchable shop and prints each
+// shop's links as JSON.
 func TestSearch(t *testing.T) {
 	srv := shopServer(t)
 
 	var stdout, stderr bytes.Buffer
 
-	// Same as typing: shop-pop search shop cicaplast baume b5
-	code := run(t.Context(), []string{"search", "shop", "cicaplast", "baume", "b5"}, testEnv(t, srv, &stdout, &stderr))
+	// Same as typing: shop-pop search cicaplast baume b5
+	code := run(t.Context(), []string{"search", "cicaplast", "baume", "b5"}, testEnv(t, srv, &stdout, &stderr))
 	require.Equal(t, 0, code, stderr.String())
 	assert.Empty(t, stderr.String())
 
-	// The query's words are joined back into one, and the product link comes back.
-	assert.JSONEq(t, `[{"name":"cicaplast baume b5","url":"`+srv.URL+`/p/1"}]`, stdout.String())
+	// The fake shop is searched, and Boots is skipped because it's screenshot-only.
+	want := `[{"retailer":"shop","results":[{"name":"cicaplast baume b5","url":"` + srv.URL + `/p/1"}]}]`
+	assert.JSONEq(t, want, stdout.String())
 }
 
-// TestSearchFails checks that a shop off the whitelist, a screenshot-only shop and
-// a blocked search page each print their error and exit 1.
+// TestSearchExcept checks that --except skips that shop.
+func TestSearchExcept(t *testing.T) {
+	srv := shopServer(t)
+
+	var stdout, stderr bytes.Buffer
+
+	code := run(t.Context(), []string{"search", "--except", "shop", "balm"}, testEnv(t, srv, &stdout, &stderr))
+	require.Equal(t, 0, code, stderr.String())
+
+	// The only searchable shop is skipped, so no shop is searched.
+	assert.JSONEq(t, `[]`, stdout.String())
+}
+
+// TestSearchFails checks that skipping a shop off the whitelist prints the error
+// and exits 1.
 func TestSearchFails(t *testing.T) {
 	srv := shopServer(t)
 
-	tests := []struct {
-		name     string
-		retailer string
-		want     string
-	}{
-		{"shop off the whitelist", "superdrug", `shop-pop: search: retailer "superdrug" is not on the whitelist`},
-		{"screenshot-only shop", "boots", "shop-pop: search: boots: retailer is not searchable"},
-	}
+	var stdout, stderr bytes.Buffer
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var stdout, stderr bytes.Buffer
+	code := run(t.Context(), []string{"search", "--except", "superdrug", "balm"}, testEnv(t, srv, &stdout, &stderr))
 
-			code := run(t.Context(), []string{"search", tt.retailer, "balm"}, testEnv(t, srv, &stdout, &stderr))
+	// Exit code 1 means it failed.
+	assert.Equal(t, 1, code)
 
-			// Exit code 1 means it failed.
-			assert.Equal(t, 1, code)
+	// Nothing is printed as output.
+	assert.Empty(t, stdout.String())
 
-			// Nothing is printed as output.
-			assert.Empty(t, stdout.String())
-
-			// The error is printed.
-			assert.Equal(t, tt.want+"\n", stderr.String())
-		})
-	}
+	// The error is printed.
+	assert.Equal(t, "shop-pop: search: retailer \"superdrug\" is not on the whitelist\n", stderr.String())
 }
 
 // TestSearchMissingWhitelist checks the error when the whitelist file can't be
@@ -182,7 +183,7 @@ func TestSearchMissingWhitelist(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "missing.json")
 	e := env{stdout: &stdout, stderr: &stderr, client: http.DefaultClient, retailers: path}
 
-	code := run(t.Context(), []string{"search", "shop", "balm"}, e)
+	code := run(t.Context(), []string{"search", "balm"}, e)
 
 	assert.Equal(t, 1, code)
 	assert.Equal(t, "shop-pop: search: read retailers: open "+path+": no such file or directory\n", stderr.String())
@@ -199,8 +200,9 @@ func TestUsage(t *testing.T) {
 		{"unknown command", []string{"fetsh", "https://shop.test/p/1"}},
 		{"fetch without a url", []string{"fetch"}},
 		{"fetch with two urls", []string{"fetch", "https://shop.test/p/1", "https://shop.test/p/2"}},
-		{"search without a query", []string{"search", "lookfantastic"}},
-		{"search without a retailer", []string{"search"}},
+		{"search without a query", []string{"search"}},
+		{"search with only a shop to skip", []string{"search", "--except", "boots"}},
+		{"search with an unknown flag", []string{"search", "--shop", "boots", "balm"}},
 	}
 
 	for _, tt := range tests {
