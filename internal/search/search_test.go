@@ -18,14 +18,17 @@ import (
 func readPage(t *testing.T, name string) []byte {
 	t.Helper()
 
-	body, err := os.ReadFile(filepath.Clean(filepath.Join("testdata", name)))
+	path := filepath.Join("testdata", name)
+	file := filepath.Clean(path)
+	body, err := os.ReadFile(file)
 	require.NoError(t, err)
 
 	return body
 }
 
-// urls returns the URL of each result.
-func urls(results []Result) []string {
+// resultURLs returns each result's URL, in the same order. For example,
+// [{Name: "Cicaplast Balm", URL: "https://shop/p/1"}] gives ["https://shop/p/1"].
+func resultURLs(results []Result) []string {
 	all := make([]string, 0, len(results))
 	for _, r := range results {
 		all = append(all, r.URL)
@@ -76,9 +79,11 @@ func TestLinksSavedPages(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.page, func(t *testing.T) {
-			got := Links(tt.search, tt.domain, tt.query, readPage(t, tt.page))
+			body := readPage(t, tt.page)
+			got := Links(tt.search, tt.domain, tt.query, body)
 
-			assert.Contains(t, urls(got), tt.want)
+			urls := resultURLs(got)
+			assert.Contains(t, urls, tt.want)
 		})
 	}
 }
@@ -100,8 +105,8 @@ func TestLinksSavedPagesStayOnShop(t *testing.T) {
 			got := Links(tt.search, tt.domain, "cicaplast baume b5", readPage(t, tt.page))
 			require.NotEmpty(t, got)
 
-			for _, u := range urls(got) {
-				assert.True(t, strings.HasPrefix(u, "https://"+tt.domain+"/"), u)
+			for _, link := range resultURLs(got) {
+				assert.True(t, strings.HasPrefix(link, "https://"+tt.domain+"/"), link)
 			}
 		})
 	}

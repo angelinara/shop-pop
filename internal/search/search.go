@@ -87,7 +87,9 @@ func findOne(ctx context.Context, client *http.Client, r product.Retailer, query
 	return shop
 }
 
-// Links returns the links on domain whose text has a word of query.
+// Links returns the links on domain whose text has a word of query. For the
+// query "cicaplast balm", <a href="/p/1">Cicaplast Balm B5</a> on the shop is
+// kept, and <a href="/offers">Offers</a> is not.
 func Links(pageURL, domain, query string, body []byte) []Result {
 	base, err := url.Parse(pageURL)
 	if err != nil {
@@ -110,7 +112,9 @@ func Links(pageURL, domain, query string, body []byte) []Result {
 	return results
 }
 
-// hasWord reports whether linkText has a word of query.
+// hasWord reports whether linkText has a word of query, ignoring case. For
+// example, "Cicaplast Balm B5" has "cicaplast" from "cicaplast baume", and
+// "Offers" has none.
 func hasWord(linkText, query string) bool {
 	linkText = strings.ToLower(linkText)
 	query = strings.ToLower(query)
@@ -132,7 +136,8 @@ type anchor struct {
 	text string
 }
 
-// anchors returns every link on the page.
+// anchors returns every link on the page. For example,
+// <a href="/p/1">Cicaplast <b>Balm</b></a> gives {href: "/p/1", text: "Cicaplast Balm"}.
 func anchors(body []byte) []anchor {
 	var (
 		all  []anchor
@@ -159,7 +164,8 @@ func anchors(body []byte) []anchor {
 		case html.EndTagToken:
 			name, _ := z.TagName()
 			if open != nil && string(name) == "a" {
-				open.text = strings.Join(strings.Fields(text.String()), " ")
+				words := strings.Fields(text.String())
+				open.text = strings.Join(words, " ")
 				all = append(all, *open)
 				open = nil
 			}
@@ -168,7 +174,8 @@ func anchors(body []byte) []anchor {
 	}
 }
 
-// attr returns the tag's attribute, or "".
+// attr returns the value of the tag's attribute key, or "". For example, on
+// <a href="/p/1">, "href" gives "/p/1" and "title" gives "".
 func attr(tag html.Token, key string) string {
 	for _, a := range tag.Attr {
 		if a.Key == key {
