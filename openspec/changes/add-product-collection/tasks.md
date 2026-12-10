@@ -17,6 +17,7 @@
 
 - [x] 3.1 Add an `internal/fetch` package that downloads a page with a browser User-Agent and returns only its JSON-LD blocks, failing when none is a `Product` or `ProductGroup`, tested against the saved pages
 - [x] 3.2 Wire `fetch <url>` into `cmd/shop-pop`, printing `{url, jsonld}` as JSON, with errors on stderr and a non-zero exit
+- [ ] 3.3 Make `fetch` read the standard JSON-LD fields (`name`, `offers.price`, `gtin13`, `gtin12`, `gtin`) for the variant the URL points to, and print `{name, ean, offer}`, or every variant when it can't tell, with no code for any particular shop; test it against each saved product page
 
 ## 4. `shop-pop search`
 
@@ -37,13 +38,14 @@
 - [x] 6.1 Write `.claude/skills/shop-add/SKILL.md`: take one or more screenshots of one product from a shop on the whitelist (rejecting any other shop and asking me to add it first) and read the name, size, price and shop from them as a `screenshot` offer, asking for anything it can't read
 - [x] 6.2 `search` each searchable shop, judge which candidates are the same product and size, and `fetch` each match, keeping its link and whichever JSON-LD fields it has for the variant the URL points to
 - [x] 6.3 Show me the matches with how sure the skill is, save the ones I confirm with `add`, and show the commit message `add` suggests
-- [ ] 6.4 Add `docs/shop-add.md` with its header and columns, declare it as `metadata.verdict-log`, log one line per proposed match, and ask me for a reason when I reject one
-- [ ] 6.5 Read `.claude/skills/shop-add/memory.md` at the start of each run, if it exists
-- [ ] 6.6 Add one real product end to end, rejecting at least one match, and check its file and log lines
+- [ ] 6.4 Update the skill to use `fetch`'s offer as it is: judge the match, and pass the kept offers to `add` without building them itself
+- [ ] 6.5 Add `docs/shop-add.md` with its header and columns, declare it as `metadata.verdict-log`, log one line per proposed match, and ask me for a reason when I reject one
+- [ ] 6.6 Read `.claude/skills/shop-add/memory.md` at the start of each run, if it exists
+- [ ] 6.7 Add one real product end to end, rejecting at least one match, and check its file and log lines
 
 ## 7. Site
 
 - [ ] 7.1 Add an Astro content collection that reads `../data/products/*.json` with a schema matching the product file
 - [ ] 7.2 Add a `cheapestOffer` function in `website/src/lib/` and test it with Vitest, including a tie, a single offer, and offers with no price, which it skips
 - [ ] 7.3 Replace the placeholder `index.astro` with the collection: each offer's shop name from the whitelist, price, checked date and link, the cheapest marked, "price not listed", "from your screenshot", and "no price comparison available" where they apply
-- [ ] 7.4 Check `just lint`, `just test` and `just build` pass, and the page shows the product from 6.6
+- [ ] 7.4 Check `just lint`, `just test` and `just build` pass, and the page shows the product from 6.7

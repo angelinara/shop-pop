@@ -14,7 +14,7 @@ saved. The site is static, so the collection is built into it.
    ├─  Claude reads the screenshots          name, size, price, shop
    ├─▶ shop-pop search "<name>"              every searchable shop → candidate links
    ├─  Claude: same product and size?        judgment
-   ├─▶ shop-pop fetch <candidate>            JSON-LD: price, EAN, name, if present
+   ├─▶ shop-pop fetch <candidate>            offer from JSON-LD: price, EAN, name
    ├─  I confirm the matches                 each verdict logged for distill
    └─▶ shop-pop add                          writes or updates data/products/<slug>.json
                                                     │
@@ -30,8 +30,8 @@ saved. The site is static, so the collection is built into it.
 - Keep every offer's link, even when the shop gives nothing else.
 - Show every product with its offers and the cheapest one marked, and say clearly
   when a price is missing.
-- Keep the skill to reasoning, and put downloading, searching and file writing in
-  Go, with no code for any particular shop.
+- Keep the skill to reasoning, and put downloading, searching, reading JSON-LD and
+  file writing in Go, with no code for any particular shop.
 - Keep the site static, with no server and no database.
 
 **Non-Goals:**
@@ -77,19 +77,34 @@ query parameters or link format. Helpers read only web standards: schema.org
 JSON-LD, HTML links and plain HTTP. What a shop doesn't publish in those, the skill
 leaves empty.
 
-**4. `fetch` returns only JSON-LD.**
+**4. `fetch` reads the JSON-LD and returns the offer.**
 Most shops describe their products in schema.org JSON-LD, the standard they publish
-for search engines, in `<script type="application/ld+json">` blocks. `fetch`
-downloads the page with a browser User-Agent and returns every valid block as
-written, as `{url, jsonld}`. It fails with "no product data on the page" when no
-block is a schema.org `Product` or `ProductGroup`, which is how a bot wall shows up.
+for search engines, in `<script type="application/ld+json">` blocks. Because it's a
+standard, Go can read it the same way for every shop. What the helpers avoid is
+parsing each shop's own HTML. `fetch` downloads the page with a browser User-Agent,
+finds the `Product` or `ProductGroup`, and returns the variant the URL points to:
 
-The skill reads whichever of the price, EAN and name the blocks hold, for the size
-or shade the URL points to, and leaves the rest empty. What each shop puts in its
-JSON-LD varies (see Research), and that's accepted rather than worked around.
-- *Alternative: read the fields in Go.* Tried. JSON-LD alone gave every size the
-  group's name and no barcode on Lookfantastic and Cult Beauty, and no price on
-  ASOS, so it needed per-shop patterns, which break silently when a shop changes.
+```json
+{
+  "name": "La Roche-Posay Cicaplast Balm B5 40ml",
+  "ean": "3337875816809",
+  "offer": { "retailer": "lookfantastic", "source": "fetched", "url": "...", "pricePence": 960 }
+}
+```
+
+- It reads only standard fields: `name`, `offers.price` in pence, and `gtin13`,
+  `gtin12` or `gtin` as the EAN. A field the JSON-LD doesn't have is left out, such
+  as ASOS's price.
+- The variant is the one whose `url` or `offers.url` is the page's URL. When none
+  is, it returns every variant in `variants`, and the skill picks one.
+- The retailer is the whitelist shop whose `domain` is the URL's host.
+- It fails with "no product data on the page" when no block is a schema.org
+  `Product` or `ProductGroup`, which is how a bot wall shows up.
+
+The skill stays light: it judges whether it's the same product and size, and passes
+the kept offers to `add` as they are.
+- *Alternative: return the JSON-LD as written, for the skill to read.* It worked,
+  but it put the same mapping in the skill on every run, where it can drift.
 - *Alternative: JSON-LD plus the page's visible text.* Tried. It's 10 to 40KB per
   page for the skill to read, and still had no ASOS price, which only appears once
   the page's JavaScript runs.
@@ -212,8 +227,8 @@ Tests run against saved pages in `testdata/`, so they never touch the network.
   keeps its link. I can add it later from a screenshot. Without EANs, matching
   relies on name and size, so I confirm every match.
 - **A page lists several sizes or shades.** → Lookfantastic, Cult Beauty and Space
-  NK put every variant in one page. The skill picks the one the URL points to, and
-  asks me when it can't tell.
+  NK put every variant in one page. `fetch` picks the one the URL points to. When
+  it can't, it returns them all, and the skill picks one or asks me.
 - **A shop blocks the helpers.** → `fetch` fails clearly, and the offer keeps its
   link from `search`. A shop whose search page is blocked becomes screenshot-only.
 - **A shop changes its pages.** → No helper depends on one shop's layout, only on

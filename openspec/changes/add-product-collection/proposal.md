@@ -21,7 +21,8 @@ shop-pop is an empty scaffold.
 - Turn the `shop-pop` Go binary into three helpers for the skill:
   - `search [--except <retailer>] <query>` lists candidate product links on every
     searchable shop.
-  - `fetch <url>` returns a product page's schema.org JSON-LD, and nothing else.
+  - `fetch <url>` reads a product page's schema.org JSON-LD and returns its name,
+    EAN and offer, ready for `add`.
   - `add` checks a product and writes its file, or updates an existing one.
 - Store one JSON file per product in `data/products/`, committed to git. Git is the
   data store and keeps every earlier price.
