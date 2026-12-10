@@ -77,7 +77,7 @@ func whitelist(t *testing.T, srv *httptest.Server) string {
 func testEnv(t *testing.T, srv *httptest.Server, stdout, stderr *bytes.Buffer) env {
 	t.Helper()
 
-	return env{stdout: stdout, stderr: stderr, client: srv.Client(), retailers: whitelist(t, srv)}
+	return env{stdout: stdout, stderr: stderr, client: srv.Client(), retailers: whitelist(t, srv), today: "2026-12-10"}
 }
 
 // TestFetch checks that fetch prints the page's url and JSON-LD as JSON and
@@ -358,4 +358,19 @@ func TestAddFails(t *testing.T) {
 			assert.NoDirExists(t, e.products)
 		})
 	}
+}
+
+// TestAddFillsDate checks that an offer with no checked date gets today's.
+func TestAddFillsDate(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+
+	input := `{"name":"Cicaplast","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot"}]}`
+	e := addEnv(t, input, &stdout, &stderr)
+
+	code := run(t.Context(), []string{"add"}, e)
+	require.Equal(t, 0, code, stderr.String())
+
+	// The offer is saved with the env's date.
+	want := `{"name":"Cicaplast","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot","checked":"2026-12-10"}]}`
+	assert.JSONEq(t, want, readProduct(t, filepath.Join(e.products, "cicaplast.json")))
 }

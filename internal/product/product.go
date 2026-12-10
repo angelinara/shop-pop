@@ -76,6 +76,15 @@ func Slug(name string) string {
 	return b.String()
 }
 
+// FillChecked sets the checked date of every offer that has none to date.
+func FillChecked(offers []Offer, date string) {
+	for i := range offers {
+		if offers[i].Checked == "" {
+			offers[i].Checked = date
+		}
+	}
+}
+
 // Merge returns the saved product p updated with newer. Each of newer's offers
 // replaces p's offer for that shop, or is added if p has none, and p's other
 // offers stay. The name and foundAt stay as saved, and the EAN is filled in if

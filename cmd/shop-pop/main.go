@@ -36,6 +36,7 @@ type env struct {
 	client    *http.Client
 	retailers string // path to the whitelist
 	products  string // folder of product files
+	today     string // the date add gives an offer with no checked date
 }
 
 func main() {
@@ -46,6 +47,7 @@ func main() {
 		client:    http.DefaultClient,
 		retailers: "data/retailers.json",
 		products:  "data/products",
+		today:     time.Now().Format(time.DateOnly),
 	}
 
 	os.Exit(run(context.Background(), os.Args[1:], e))
@@ -150,6 +152,8 @@ func runAdd(e env) error {
 	if err != nil {
 		return fmt.Errorf("add: read product: %w", err)
 	}
+
+	product.FillChecked(p.Offers, e.today)
 
 	retailers, err := product.LoadRetailers(e.retailers)
 	if err != nil {

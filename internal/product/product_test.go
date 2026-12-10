@@ -347,3 +347,14 @@ func TestCommitMessage(t *testing.T) {
 		})
 	}
 }
+
+// TestFillChecked checks that only offers with no checked date get the date.
+func TestFillChecked(t *testing.T) {
+	offers := []Offer{{Retailer: "boots"}, {Retailer: "asos", Checked: "2026-12-01"}}
+
+	FillChecked(offers, "2026-12-10")
+
+	// The empty date is filled and the other stays.
+	assert.Equal(t, "2026-12-10", offers[0].Checked)
+	assert.Equal(t, "2026-12-01", offers[1].Checked)
+}
