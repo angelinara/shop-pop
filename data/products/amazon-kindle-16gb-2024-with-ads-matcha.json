@@ -1,0 +1,21 @@
+{
+  "name": "Amazon Kindle 16GB (2024) With Ads, Matcha",
+  "foundAt": "amazon",
+  "offers": [
+    {
+      "retailer": "amazon",
+      "source": "screenshot",
+      "url": "https://www.amazon.co.uk/kindle-2024/dp/B0CP31VPZ1",
+      "pricePence": 8499,
+      "checked": "2026-12-14"
+    },
+    {
+      "retailer": "johnlewis",
+      "source": "fetched",
+      "url": "https://www.johnlewis.com/amazon-kindle-2026-ereader-6-high-resolution-illuminated-touch-screen-16gb-with-special-offers/graphite/p115960445",
+      "pricePence": 13499,
+      "differs": "2026 model, Graphite",
+      "checked": "2026-12-14"
+    }
+  ]
+}
