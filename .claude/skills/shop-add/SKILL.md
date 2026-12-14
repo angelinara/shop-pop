@@ -41,18 +41,14 @@ it:
 go run ./cmd/shop-pop fetch <url>
 ```
 
-From the JSON-LD, for the size the URL points to, read the price in pence and,
-if the product has no ean yet, `gtin13`, `gtin12` or `gtin`. That's a fetched
-offer:
+It prints the product, with an offer ready to save:
 
 ```json
-{
-  "retailer": "lookfantastic",
-  "source": "fetched",
-  "url": "<url>",
-  "pricePence": 960
-}
+[{ "name": "...", "ean": "...", "offer": { ... } }]
 ```
+
+If it prints several sizes, pick the right one by its name, or by the product
+number its offer's `url` shares with the link you fetched. Ask if you can't tell.
 
 ## 3. Confirm and save
 
@@ -68,12 +64,12 @@ La Roche-Posay Cicaplast Balm B5 40ml, Boots screenshot: £11.00
 Ask which to keep. If the user corrects the product, like "it's 30ml", fix the
 name and check the matches again. If they say a match is wrong, drop it.
 
-Save the screenshot offer and the kept matches. `foundAt` is the screenshot's
-shop:
+Save the screenshot offer and each kept match's `offer`, unchanged. `foundAt` is
+the screenshot's shop, and `ean` is from the screenshot or a kept match, if any:
 
 ```bash
 go run ./cmd/shop-pop add <<'JSON'
-{ "name": "...", "foundAt": "boots", "offers": [...] }
+{ "name": "...", "ean": "...", "foundAt": "boots", "offers": [...] }
 JSON
 ```
 
