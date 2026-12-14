@@ -53,13 +53,37 @@ func TestBuild(t *testing.T) {
 	got := Build([]product.Product{balm}, retailers)
 
 	// Cult Beauty is the cheapest, because John Lewis sells a different product.
-	want := []Product{{Name: "Balm", Offers: []Offer{
+	want := []Product{{Name: "Balm", Price: "£9.60", Offers: []Offer{
 		{Shop: "Boots", Price: "£11.00", Note: "From your screenshot", Checked: "2026-12-14"},
 		{Shop: "ASOS", Price: "Price not listed", URL: "https://asos.test", Checked: "2026-12-14"},
 		{Shop: "Cult Beauty", Price: "£9.60", Cheapest: true, URL: "https://cultbeauty.test", Checked: "2026-12-14"},
 		{Shop: "John Lewis", Price: "£5.00", Note: "Alternative: 2026 model", URL: "https://johnlewis.test", Checked: "2026-12-14"},
 	}}}
 	assert.Equal(t, want, got)
+}
+
+// TestLowest checks the price a product is summed up with.
+func TestLowest(t *testing.T) {
+	tests := []struct {
+		name   string
+		offers []product.Offer
+		price  string
+	}{
+		{"one price", []product.Offer{fetched("asos", 960)}, "£9.60"},
+		{"two prices", []product.Offer{fetched("asos", 1100), fetched("boots", 960)}, "£9.60"},
+		{"tie", []product.Offer{fetched("asos", 960), fetched("boots", 960)}, "£9.60"},
+		{"cheaper alternative", []product.Offer{fetched("asos", 960), alternative("boots", 500)}, "£9.60"},
+		{"no prices", []product.Offer{fetched("asos", 0)}, "Price not listed"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			page := Build([]product.Product{{Name: "Balm", Offers: tt.offers}}, nil)
+
+			// An alternative is never the lowest.
+			assert.Equal(t, tt.price, page[0].Price)
+		})
+	}
 }
 
 // TestBuildNoProducts checks that an empty collection gives an empty list, which

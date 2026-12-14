@@ -1,1 +1,1 @@
-export const siteName = "shop-pop";
+export const siteName = "Shop Pop";

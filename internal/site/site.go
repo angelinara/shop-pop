@@ -9,7 +9,8 @@ import (
 // Product is one product on the page.
 type Product struct {
 	Name   string  `json:"name"`
-	Note   string  `json:"note"` // "" if its prices can be compared
+	Price  string  `json:"price"` // its lowest price, like "£9.60"
+	Note   string  `json:"note"`  // "" if its prices can be compared
 	Offers []Offer `json:"offers"`
 }
 
@@ -43,18 +44,21 @@ func Build(products []product.Product, retailers []product.Retailer) []Product {
 
 // buildProduct returns p as the page shows it. names holds each shop's name by id.
 func buildProduct(p product.Product, names map[string]string) Product {
-	lowest, canCompare := lowestPrice(p.Offers)
+	lowest, count := lowestPrice(p.Offers)
+	canCompare := count >= 2
 
-	built := Product{Name: p.Name}
+	built := Product{Name: p.Name, Price: priceText(lowest)}
 	if !canCompare {
 		built.Note = "No price comparison available"
 	}
 
 	for _, o := range p.Offers {
+		isLowest := hasOwnPrice(o) && *o.PricePence == *lowest
+
 		offer := Offer{
 			Shop:     names[o.Retailer],
-			Price:    priceText(o),
-			Cheapest: canCompare && hasOwnPrice(o) && *o.PricePence == lowest,
+			Price:    priceText(o.PricePence),
+			Cheapest: canCompare && isLowest,
 			Note:     note(o),
 			URL:      o.URL,
 			Checked:  o.Checked,
@@ -66,10 +70,11 @@ func buildProduct(p product.Product, names map[string]string) Product {
 	return built
 }
 
-// lowestPrice returns the lowest price in pence, and whether there are at least
-// two prices to compare.
-func lowestPrice(offers []product.Offer) (int, bool) {
-	lowest := 0
+// lowestPrice returns the lowest price in pence, or nil if there's none, and how
+// many prices there are to compare.
+func lowestPrice(offers []product.Offer) (*int, int) {
+	var lowest *int
+
 	count := 0
 
 	for _, o := range offers {
@@ -77,14 +82,14 @@ func lowestPrice(offers []product.Offer) (int, bool) {
 			continue
 		}
 
-		if count == 0 || *o.PricePence < lowest {
-			lowest = *o.PricePence
+		if lowest == nil || *o.PricePence < *lowest {
+			lowest = o.PricePence
 		}
 
 		count++
 	}
 
-	return lowest, count >= 2
+	return lowest, count
 }
 
 // hasOwnPrice reports whether o has a price for the product itself, not for an
@@ -93,13 +98,13 @@ func hasOwnPrice(o product.Offer) bool {
 	return o.PricePence != nil && o.Differs == ""
 }
 
-// priceText returns o's price, like "£9.60".
-func priceText(o product.Offer) string {
-	if o.PricePence == nil {
+// priceText writes pence for the page, like "£9.60".
+func priceText(pence *int) string {
+	if pence == nil {
 		return "Price not listed"
 	}
 
-	return "£" + product.Pounds(*o.PricePence)
+	return "£" + product.Pounds(*pence)
 }
 
 // note returns what to say about o: how an alternative differs, or that it's from

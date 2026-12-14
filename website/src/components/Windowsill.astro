@@ -1,0 +1,201 @@
+---
+// A kitchen windowsill with tea, coffee and cake, for decoration only.
+---
+
+<svg viewBox="0 0 480 182" aria-hidden="true">
+  <defs>
+    <!-- Makes the lines waver a little, as if drawn by hand. -->
+    <filter id="pencil" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence
+        type="fractalNoise"
+        baseFrequency="0.035"
+        numOctaves="3"
+        seed="4"
+      ></feTurbulence>
+      <feDisplacementMap in="SourceGraphic" scale="3.5"></feDisplacementMap>
+    </filter>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dfe6df"></stop>
+      <stop offset="0.75" stop-color="#fbeedb"></stop>
+    </linearGradient>
+    <clipPath id="pane">
+      <path d="M144 160V62C144 28 182 10 240 10S336 28 336 62V160Z"></path>
+    </clipPath>
+  </defs>
+
+  <g filter="url(#pencil)">
+    <!-- The view -->
+    <g clip-path="url(#pane)">
+      <rect x="140" y="6" width="200" height="156" fill="url(#sky)"></rect>
+      <path
+        d="M186 58c2-9 14-11 19-5 6-8 20-5 21 5 8 0 8 9 0 9h-42c-8 0-7-9 2-9z"
+        fill="#fffaf1"
+      ></path>
+      <path
+        d="M268 42c2-6 10-7 13-3 5-5 14-3 14 4 6 0 6 6 0 6h-28c-6 0-5-7 1-7z"
+        fill="#fffaf1"
+      ></path>
+      <path
+        d="M140 118c32-22 62-12 100-8s66-22 100-10v64H140z"
+        fill="#cdd6bd"
+      ></path>
+      <path
+        d="M140 138c40-16 74-4 104-10s60-10 96 2v34H140z"
+        fill="#b7c4a4"
+      ></path>
+    </g>
+
+    <!-- The window frame and curtains -->
+    <g fill="none" stroke="#fffaf2" stroke-width="7">
+      <path d="M144 160V62C144 28 182 10 240 10S336 28 336 62V160"></path>
+      <path d="M240 10v150M146 82h188" stroke-width="4"></path>
+    </g>
+    <g fill="none" stroke="#b49a84" stroke-width="1.2">
+      <path d="M140 160V62C140 25 180 6 240 6S340 25 340 62V160"></path>
+      <path d="M148 160V62C148 31 184 14 240 14S332 31 332 62V160"></path>
+    </g>
+    <g
+      fill="#eccfc9"
+      stroke="#b8938a"
+      stroke-width="1.2"
+      stroke-linejoin="round"
+    >
+      <path d="M134 18c22-10 44-13 66-12-3 44-20 82-58 108-5-30-8-64-8-96z"></path>
+      <path d="M346 18c-22-10-44-13-66-12 3 44 20 82 58 108 5-30 8-64 8-96z"></path>
+      <path
+        d="M150 14c2 30 0 60-6 92M172 9c-2 32-10 58-24 88M330 14c-2 30 0 60 6 92M308 9c2 32 10 58 24 88"
+        fill="none"
+      ></path>
+    </g>
+
+    <!-- The sill -->
+    <path d="M8 160h464v11H8z" fill="#d8b48f"></path>
+    <path
+      d="M8 160h464v11H8zM40 166h70M180 165h90M330 167h84"
+      fill="none"
+      stroke="#8f6b50"
+      stroke-width="1.3"
+    ></path>
+
+    <g
+      stroke="#7d5c48"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <!-- Herbs -->
+      <g fill="#a9b892">
+        <path d="M46 138c-2-16-12-24-20-25 0 12 8 20 20 25z"></path>
+        <path d="M46 138c-5-18-2-32 5-40 6 12 4 28-5 40z"></path>
+        <path d="M47 138c4-14 13-20 22-20-1 11-9 18-22 20z"></path>
+      </g>
+      <path d="M29 137h35l-4 23H33z" fill="#d9a58c"></path>
+
+      <!-- Biscuit jar -->
+      <path
+        d="M84 122c-4 4-5 8-5 14v18c0 4 2 6 6 6h28c4 0 6-2 6-6v-18c0-6-1-10-5-14z"
+        fill="#f7f0e4"
+      ></path>
+      <g fill="#d7ab7c">
+        <circle cx="90" cy="151" r="7"></circle>
+        <circle cx="106" cy="152" r="7"></circle>
+        <circle cx="98" cy="141" r="7"></circle>
+      </g>
+      <path d="M82 113h34v9H82z" fill="#c99f78"></path>
+
+      <!-- Teapot -->
+      <path d="M180 122c-22-9-24 27 2 25" fill="none" stroke-width="5"></path>
+      <path
+        d="M180 122c-22-9-24 27 2 25"
+        fill="none"
+        stroke="#e6b9b5"
+        stroke-width="2.5"
+      ></path>
+      <path
+        d="M230 130c14 0 12-17 24-21l5 5c-8 7-8 28-28 30z"
+        fill="#e6b9b5"
+      ></path>
+      <path
+        d="M177 137c-3-23 10-32 28-32s32 9 29 32c-2 15-12 23-29 23s-26-8-28-23z"
+        fill="#e6b9b5"
+      ></path>
+      <path d="M188 108c5-10 30-10 35 0-9 4-26 4-35 0z" fill="#efcdc8"></path>
+      <circle cx="205.500" cy="97" r="3.500" fill="#efcdc8"></circle>
+      <path
+        d="M190 124c-3 6-3 13 0 19"
+        fill="none"
+        stroke="#fff3ee"
+        stroke-width="3"
+      ></path>
+
+      <!-- Coffee -->
+      <path d="M318 141c14-3 14 13-3 12" fill="none" stroke-width="2"></path>
+      <path d="M272 159c10 3 48 3 58 0-4-4-54-4-58 0z" fill="#f7ece0"></path>
+      <path d="M279 136h42c0 14-8 22-21 22s-21-8-21-22z" fill="#fbf3e8"></path>
+      <ellipse cx="300" cy="136" rx="21" ry="4.500" fill="#a67a5b"></ellipse>
+
+      <!-- Cake -->
+      <path d="M402 140l-3 18h14l-3-18z" fill="#f7ece0"></path>
+      <path d="M390 160c4-4 28-4 32 0z" fill="#f7ece0"></path>
+      <path d="M366 136c8 7 72 7 80 0-8-5-72-5-80 0z" fill="#f7ece0"></path>
+      <path d="M378 109v25c6 5 50 5 56 0v-25z" fill="#fbefdc"></path>
+      <path d="M378 122c12 4 44 4 56 0" fill="none" stroke="#d9a39d"></path>
+      <path
+        d="M378 109c0-10 56-10 56 0 0 8-6 10-9 4-3 8-10 7-13 1-3 8-10 8-13 0-3 6-9 7-12-1-3 5-9 4-9-4z"
+        fill="#eec5c0"
+      ></path>
+      <path
+        d="M401 100c-2-8 12-8 10 0-1 4-3 6-5 6s-4-2-5-6z"
+        fill="#cf7f78"
+      ></path>
+      <path d="M406 94c0-3 2-5 4-6" fill="none"></path>
+    </g>
+  </g>
+
+  <g
+    class="steam"
+    fill="none"
+    stroke="#fffaf2"
+    stroke-width="3"
+    stroke-linecap="round"
+  >
+    <path d="M293 126c-6-8 5-13 0-22s4-11 1-17"></path>
+    <path d="M306 124c-5-8 6-12 1-20s4-10 2-15"></path>
+  </g>
+</svg>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+  }
+
+  .steam path {
+    opacity: 0.75;
+    animation: rise 5s ease-in-out infinite;
+  }
+
+  .steam path + path {
+    animation-delay: -2.5s;
+  }
+
+  @keyframes rise {
+    0% {
+      opacity: 0;
+      translate: 0 8px;
+    }
+    50% {
+      opacity: 0.85;
+    }
+    100% {
+      opacity: 0;
+      translate: 0 -8px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .steam path {
+      animation: none;
+    }
+  }
+</style>

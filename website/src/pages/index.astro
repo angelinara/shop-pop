@@ -1,5 +1,17 @@
 ---
+// Go decides what's shown: `shop-pop export` writes products.json before each build.
+import products from "../../products.json";
+import Windowsill from "../components/Windowsill.astro";
 import { siteName } from "../lib/site";
+
+// Go doesn't print categories yet, so products without one are in Other.
+type Product = (typeof products)[number] & { category?: string };
+
+function categoryOf(product: Product) {
+  return product.category ?? "Other";
+}
+
+const categories = [...new Set(products.map(categoryOf))].sort();
 ---
 
 <html lang="en-GB">
@@ -7,9 +19,424 @@ import { siteName } from "../lib/site";
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{siteName}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
-    <h1>{siteName}</h1>
-    <p>Coming soon.</p>
+    <header>
+      <Windowsill />
+      <h1>{siteName}</h1>
+    </header>
+
+    <search>
+      <input
+        type="search"
+        id="query"
+        placeholder="Search products"
+        aria-label="Search products"
+        autocomplete="off"
+      />
+      <nav aria-label="Categories">
+        <a class="tag" href="#all">
+          All
+        </a>
+        {categories.map((name) => (
+          <a class="tag" href={`#${name.toLowerCase()}`}>
+            {name}
+          </a>
+        ))}
+      </nav>
+    </search>
+
+    <main>
+      <ul class="tiles">
+        {products.map((product, i) => (
+          <li
+            class="product"
+            data-name={product.name.toLowerCase()}
+            data-category={categoryOf(product).toLowerCase()}
+          >
+            <button type="button" class="tile" popovertarget={`product-${i}`}>
+              <span class="name">{product.name}</span>
+              <strong>{product.price}</strong>
+            </button>
+            <section popover id={`product-${i}`} aria-labelledby={`name-${i}`}>
+              <h2 id={`name-${i}`}>{product.name}</h2>
+              {product.note && <p class="quiet">{product.note}</p>}
+              <ul class="offers">
+                {product.offers.map((offer) => (
+                  <li class="offer">
+                    <div>
+                      {offer.url ? (
+                        <a href={offer.url} target="_blank" rel="noopener">
+                          {offer.shop}
+                        </a>
+                      ) : (
+                        offer.shop
+                      )}
+                      {offer.cheapest && (
+                        <strong class="badge">Cheapest</strong>
+                      )}
+                      <p class="quiet notes">
+                        {offer.note && <span>{offer.note}</span>}
+                        <span>Checked {offer.checked}</span>
+                      </p>
+                    </div>
+                    <span class="price">{offer.price}</span>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                class="pill"
+                popovertarget={`product-${i}`}
+                popovertargetaction="hide"
+              >
+                Close
+              </button>
+            </section>
+          </li>
+        ))}
+      </ul>
+      <p id="none" class="label" hidden>
+        No products match. Try fewer words or another category.
+      </p>
+      <div class="foot">
+        <p id="count" class="label" aria-live="polite">
+          {products.length} products
+        </p>
+        <button type="button" id="more" class="pill" hidden>
+          Show more
+        </button>
+      </div>
+    </main>
   </body>
 </html>
+
+<script>
+  // How many products to show at first, and to add with Show more.
+  const step = 30;
+
+  // find returns the element on the page that matches selector.
+  function find<T extends Element>(selector: string): T {
+    const element = document.querySelector<T>(selector);
+    if (!element) throw new Error(`${selector} is not on the page`);
+
+    return element;
+  }
+
+  const query = find<HTMLInputElement>("#query");
+  const count = find<HTMLElement>("#count");
+  const none = find<HTMLElement>("#none");
+  const more = find<HTMLButtonElement>("#more");
+  const products = document.querySelectorAll<HTMLElement>(".product");
+  const tags = document.querySelectorAll<HTMLAnchorElement>(".tag");
+
+  let limit = step;
+
+  // picked returns the category in the address, like "#lips", or "#all".
+  function picked() {
+    const known = [...tags].some((tag) => tag.hash === location.hash);
+
+    return known ? location.hash : "#all";
+  }
+
+  // matches says whether a product has every word searched for, and is in the
+  // category picked.
+  function matches(product: HTMLElement) {
+    const name = product.dataset.name ?? "";
+    const words = query.value.toLowerCase().split(/\s+/);
+    const category = picked();
+
+    const hasWords = words.every((word) => name.includes(word));
+    const inCategory =
+      category === "#all" || category === `#${product.dataset.category}`;
+
+    return hasWords && inCategory;
+  }
+
+  function show() {
+    let found = 0;
+
+    for (const product of products) {
+      const isMatch = matches(product);
+      if (isMatch) found++;
+
+      product.hidden = !isMatch || found > limit;
+    }
+
+    for (const tag of tags) {
+      const isCurrent = tag.hash === picked();
+      tag.setAttribute("aria-current", String(isCurrent));
+    }
+
+    const shown = Math.min(found, limit);
+    count.textContent = `Showing ${shown} of ${found}`;
+    count.hidden = found === 0;
+    none.hidden = found > 0;
+    more.hidden = found <= limit;
+  }
+
+  function showFromStart() {
+    limit = step;
+    show();
+  }
+
+  function showMore() {
+    limit += step;
+    show();
+  }
+
+  query.addEventListener("input", showFromStart);
+  more.addEventListener("click", showMore);
+  addEventListener("hashchange", showFromStart);
+
+  show();
+</script>
+
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #5a4334;
+    --soft-ink: #7f6654;
+    --wall: #f6ecdf;
+    --paper: #fffaf3;
+    --latte: #efdfcd;
+    --pink: #ecccc6;
+    --line: #dcc6b2;
+    --serif: Cochin, Baskerville, "Libre Baskerville", "Times New Roman", serif;
+  }
+
+  html {
+    background: var(--wall);
+  }
+
+  body {
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 1rem 1rem 4rem;
+    color: var(--ink);
+    font-family: var(--serif);
+    line-height: 1.4;
+  }
+
+  button,
+  input {
+    color: inherit;
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .quiet {
+    margin: 0;
+    color: var(--soft-ink);
+    font-size: 0.9375rem;
+  }
+
+  header {
+    width: min(27rem, 100%);
+    margin: 0 auto 1.25rem;
+    text-align: center;
+  }
+
+  h1 {
+    margin: 0.5rem 0 0;
+    font-size: 2.75rem;
+    font-style: italic;
+    font-weight: 400;
+    line-height: 1.1;
+  }
+
+  search {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  #query {
+    box-sizing: border-box;
+    width: min(30rem, 100%);
+    height: 2.75rem;
+    padding: 0 1.25rem;
+    border: 1.5px solid var(--line);
+    border-radius: 2rem;
+    background: var(--paper);
+  }
+
+  #query::placeholder {
+    color: var(--soft-ink);
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .tag,
+  .pill {
+    padding: 0.375rem 1rem;
+    border: 1.5px solid var(--line);
+    border-radius: 2rem;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    text-decoration: none;
+  }
+
+  .tag:hover,
+  .pill:hover {
+    background: var(--latte);
+  }
+
+  .tag[aria-current="true"] {
+    border-color: var(--pink);
+    background: var(--pink);
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 46%), 1fr));
+    gap: 0.75rem;
+  }
+
+  .tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 1rem 0.875rem 0.875rem;
+    border: 0;
+    border-radius: 1rem;
+    background: var(--paper);
+    box-shadow: 0 1px 3px rgb(90 67 52 / 14%);
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .tile:hover {
+    box-shadow: 0 4px 12px rgb(90 67 52 / 20%);
+  }
+
+  .tile strong {
+    font-size: 1.25rem;
+  }
+
+  .foot {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
+
+  .label {
+    width: fit-content;
+    margin: 0 auto;
+    padding: 0.375rem 1rem;
+    border-radius: 2rem;
+    background: var(--paper);
+    font-size: 0.9375rem;
+  }
+
+  .foot .label {
+    margin: 0;
+  }
+
+  [popover] {
+    box-sizing: border-box;
+    width: min(28rem, calc(100% - 2rem));
+    max-height: calc(100% - 4rem);
+    padding: 1.5rem;
+    border: 0;
+    border-radius: 1.25rem;
+    background: var(--paper);
+    color: var(--ink);
+    text-align: center;
+    overscroll-behavior: contain;
+  }
+
+  [popover]::backdrop {
+    background: rgb(90 67 52 / 45%);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .offers {
+    margin: 0.5rem 0 1rem;
+    text-align: left;
+  }
+
+  .offer {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.625rem 0;
+    font-size: 1.0625rem;
+  }
+
+  .offer + .offer {
+    border-top: 2px dotted var(--line);
+  }
+
+  .offer a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+
+  /* The text after the slash is what a screen reader says. */
+  .offer a::after {
+    content: " ↗" / " (opens in a new tab)";
+  }
+
+  .badge {
+    margin-left: 0.5rem;
+    padding: 0.125rem 0.625rem;
+    border-radius: 1rem;
+    background: var(--pink);
+    font-size: 0.8125rem;
+  }
+
+  .notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+
+  .price {
+    flex-shrink: 0;
+    font-weight: 600;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+</style>
