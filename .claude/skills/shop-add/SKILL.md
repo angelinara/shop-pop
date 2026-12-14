@@ -66,12 +66,17 @@ La Roche-Posay Cicaplast Balm B5 40ml, Boots screenshot: £11.00
 2. cultbeauty     £11.00  unsure: size not shown
 ```
 
-Ask which to keep. If the user corrects the product, like "it's 30ml", fix the
-name and check the matches again. If they reject a match, drop it and ask
-for a short reason.
+Ask whether to keep each one, reject it, or keep it as an alternative: a similar
+product, like a newer model or another colour. If they reject it, ask for a short
+reason.
+
+If the user corrects the product, like "it's 30ml", fix the name and check the
+matches again.
 
 Save the screenshot offer and each kept match's `offer`, unchanged. `foundAt` is
-the screenshot's shop, and `ean` is from the screenshot or a kept match, if any:
+the screenshot's shop, and `ean` is from the screenshot or a kept match, if any,
+but never from an alternative. Give an alternative's offer a `differs` that says
+everything that's different, like `"2026 model, Graphite"`:
 
 ```bash
 go run ./cmd/shop-pop add <<'JSON'
@@ -84,9 +89,10 @@ the product and run it again.
 
 ## 4. Log the verdicts
 
-Add one line per match to the end of `docs/shop-add.md`. The status is `accepted`
-or `rejected`, the product is the saved file's name without `.json`, and only a
-rejection has a reason, in the user's words:
+Add one line per match to the end of `docs/shop-add.md`. The status is
+`accepted`, `rejected` or `alternative`, and the product is the saved file's name
+without `.json`. The reason is the user's words for a rejection, `differs` for an
+alternative, and empty for a match that's accepted:
 
 ```
 - 2026-12-14 | la-roche-posay-cicaplast-balm-b5-40ml | johnlewis | <url> | likely | rejected | 100ml, not 40ml

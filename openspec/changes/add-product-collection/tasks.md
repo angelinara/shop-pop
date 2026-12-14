@@ -41,11 +41,12 @@
 - [x] 6.4 Update the skill to use `fetch`'s offer as it is: judge the match, and pass the kept offers to `add` without building them itself
 - [x] 6.5 Add `docs/shop-add.md` with its header and columns, declare it as `metadata.verdict-log`, log one line per proposed match, and ask me for a reason when I reject one
 - [x] 6.6 Read `.claude/skills/shop-add/memory.md` at the start of each run, if it exists
-- [ ] 6.7 Add one real product end to end, rejecting at least one match, and check its file and log lines
+- [x] 6.7 Let an offer have an optional `differs`, so a similar product can be kept as an alternative, and have the skill offer it
+- [ ] 6.8 Add one real product end to end, rejecting at least one match, and check its file and log lines
 
 ## 7. Site
 
 - [ ] 7.1 Add an Astro content collection that reads `../data/products/*.json` with a schema matching the product file
-- [ ] 7.2 Add a `cheapestOffer` function in `website/src/lib/` and test it with Vitest, including a tie, a single offer, and offers with no price, which it skips
-- [ ] 7.3 Replace the placeholder `index.astro` with the collection: each offer's shop name from the whitelist, price, checked date and link, the cheapest marked, "price not listed", "from your screenshot", and "no price comparison available" where they apply
-- [ ] 7.4 Check `just lint`, `just test` and `just build` pass, and the page shows the product from 6.7
+- [ ] 7.2 Add a `cheapestOffer` function in `website/src/lib/` and test it with Vitest, including a tie, a single offer, and offers with no price and alternatives, which it skips
+- [ ] 7.3 Replace the placeholder `index.astro` with the collection: each offer's shop name from the whitelist, price, checked date and link, the cheapest marked, "price not listed", "from your screenshot", "Alternative:" with what differs, and "no price comparison available" where they apply
+- [ ] 7.4 Check `just lint`, `just test` and `just build` pass, and the page shows the product from 6.8

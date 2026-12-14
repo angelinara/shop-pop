@@ -41,6 +41,7 @@ type Offer struct {
 	Source     Source `json:"source"`
 	URL        string `json:"url,omitempty"`
 	PricePence *int   `json:"pricePence,omitempty"` // nil when the shop gave no price
+	Differs    string `json:"differs,omitempty"`    // how an alternative differs from the product, like "2026 model, Graphite"
 	Checked    string `json:"checked,omitempty"`    // date the offer was read, as 2006-01-02
 }
 

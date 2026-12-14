@@ -176,6 +176,8 @@ site use it.
 - `pricePence` is optional. When it's there, it's a positive whole number of pence,
   so comparisons never hit floating-point rounding.
 - `ean` is optional.
+- `differs` is optional. It marks an offer as an alternative: a similar product, not
+  the same one. It says what's different, like `"2026 model, Graphite"`.
 - There's at most one offer per shop.
 
 **8. The helpers print JSON, and `add` writes or updates.**
@@ -202,7 +204,7 @@ When only the `checked` dates moved, the message is `data: recheck <slug>`, so
 price changes stand out.
 
 **10. The skill logs every match verdict, so it can learn.**
-The skill logs each match I confirm or reject in `docs/shop-add.md`, declared as
+The skill logs each match I confirm, reject or keep as an alternative in `docs/shop-add.md`, declared as
 `metadata.verdict-log` in its `SKILL.md`. When I reject a match, it asks for a short
 reason, because `distill` ignores rejections without one. `distill` turns the
 rejections into lessons in `.claude/skills/shop-add/memory.md`, which the skill
@@ -217,9 +219,10 @@ Columns: date | product | retailer | candidate | confidence | status | reason
 **11. The site works out "cheapest" at build time.**
 An Astro content collection reads `data/products/`. A tested TypeScript function in
 `website/src/lib/` picks the offer with the lowest price, skipping offers with
-none. The page shows each offer's shop, price, `checked` date and link. An offer
+none and alternatives, which aren't the same product. The page shows each offer's shop, price, `checked` date and link. An offer
 with no price shows "price not listed" with its link, a `screenshot` offer is marked
-"from your screenshot", and a product with no `fetched` offers shows "no price
+"from your screenshot", an alternative is marked "Alternative:" with its `differs`,
+and a product with no `fetched` offers, not counting alternatives, shows "no price
 comparison available".
 
 **12. Go uses the standard library plus `golang.org/x/net/html`.**

@@ -385,3 +385,21 @@ func TestAddFillsDate(t *testing.T) {
 	want := `{"name":"Cicaplast","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot","checked":"2026-12-10"}]}`
 	assert.JSONEq(t, want, readProduct(t, filepath.Join(e.products, "cicaplast.json")))
 }
+
+// TestAddAlternative checks that an offer for a similar product is saved with how
+// it differs.
+func TestAddAlternative(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+
+	input := `{"name":"Kindle 2024","foundAt":"boots","offers":[
+		{"retailer":"boots","source":"screenshot","pricePence":8499,"checked":"2026-12-10"},
+		{"retailer":"shop","source":"fetched","url":"https://shop.test/p/1","pricePence":13499,"differs":"2026 model, Graphite","checked":"2026-12-10"}
+	]}`
+	e := addEnv(t, input, &stdout, &stderr)
+
+	code := run(t.Context(), []string{"add"}, e)
+	require.Equal(t, 0, code, stderr.String())
+
+	// The file holds both offers as given.
+	assert.JSONEq(t, input, readProduct(t, filepath.Join(e.products, "kindle-2024.json")))
+}
