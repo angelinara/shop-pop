@@ -39,8 +39,8 @@
 - [x] 6.2 `search` each searchable shop, judge which candidates are the same product and size, and `fetch` each match, keeping its link and whichever JSON-LD fields it has for the variant the URL points to
 - [x] 6.3 Show me the matches with how sure the skill is, save the ones I confirm with `add`, and show the commit message `add` suggests
 - [x] 6.4 Update the skill to use `fetch`'s offer as it is: judge the match, and pass the kept offers to `add` without building them itself
-- [ ] 6.5 Add `docs/shop-add.md` with its header and columns, declare it as `metadata.verdict-log`, log one line per proposed match, and ask me for a reason when I reject one
-- [ ] 6.6 Read `.claude/skills/shop-add/memory.md` at the start of each run, if it exists
+- [x] 6.5 Add `docs/shop-add.md` with its header and columns, declare it as `metadata.verdict-log`, log one line per proposed match, and ask me for a reason when I reject one
+- [x] 6.6 Read `.claude/skills/shop-add/memory.md` at the start of each run, if it exists
 - [ ] 6.7 Add one real product end to end, rejecting at least one match, and check its file and log lines
 
 ## 7. Site

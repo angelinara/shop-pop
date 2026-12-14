@@ -1,11 +1,16 @@
 ---
 name: shop-add
 description: Add one product to the shop-pop collection from screenshots of its page in a shop on the whitelist. Use when the user runs /shop-add or gives screenshots of a product to add.
+metadata:
+  verdict-log: docs/shop-add.md
 ---
 
 # Add a product
 
 Run from the repo root. The helpers are `go run ./cmd/shop-pop <command>`.
+
+First read the lessons in `memory.md`, beside this file, if it exists, and follow
+them. Never edit it: `/distill` writes it.
 
 ## 1. Read the screenshots
 
@@ -62,7 +67,8 @@ La Roche-Posay Cicaplast Balm B5 40ml, Boots screenshot: £11.00
 ```
 
 Ask which to keep. If the user corrects the product, like "it's 30ml", fix the
-name and check the matches again. If they say a match is wrong, drop it.
+name and check the matches again. If they reject a match, drop it and ask
+for a short reason.
 
 Save the screenshot offer and each kept match's `offer`, unchanged. `foundAt` is
 the screenshot's shop, and `ean` is from the screenshot or a kept match, if any:
@@ -75,3 +81,13 @@ JSON
 
 Show the user the `commit` message it prints. Don't commit. If `add` fails, fix
 the product and run it again.
+
+## 4. Log the verdicts
+
+Add one line per match to the end of `docs/shop-add.md`. The status is `accepted`
+or `rejected`, the product is the saved file's name without `.json`, and only a
+rejection has a reason, in the user's words:
+
+```
+- 2026-12-14 | la-roche-posay-cicaplast-balm-b5-40ml | johnlewis | <url> | likely | rejected | 100ml, not 40ml
+```
