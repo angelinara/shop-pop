@@ -25,7 +25,8 @@ flowchart LR
 
     skill -->|6. add| add[shop-pop add]
     add -->|7. save| data[(data/products/*.json)]
-    data -->|8. build| site[Astro site]
+    data -->|8. export| export[shop-pop export]
+    export -->|9. JSON| site[Astro site]
 
     shops[(Shop websites)] --- search
     shops --- fetch

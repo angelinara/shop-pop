@@ -40,9 +40,14 @@ test:
     @echo "{{RED}}{{BOLD}}Running TypeScript tests...{{RESET}}"
     @cd website && npm test -- --coverage --coverage.reporter=text --coverage.include='src/**/*.ts'
 
+# Write the products the site shows, made fresh each time and not committed
+[private]
+export:
+    @go run ./cmd/shop-pop export > website/products.json
+
 # Lint, type-check and check formatting
 [group('dev')]
-lint:
+lint: export
     @echo "{{RED}}{{BOLD}}Linting Go...{{RESET}}"
     @PATH="{{ go_bin }}:$PATH" golangci-lint run ./cmd/... ./internal/...
     @echo "{{RED}}{{BOLD}}Linting site...{{RESET}}"
@@ -54,7 +59,7 @@ lint:
 
 # Build the Go binary and the site
 [group('dev')]
-build:
+build: export
     @echo "{{RED}}{{BOLD}}Building Go binary...{{RESET}}"
     @go build -o bin/shop-pop ./cmd/shop-pop
     @echo "{{RED}}{{BOLD}}Building site...{{RESET}}"
@@ -62,5 +67,5 @@ build:
 
 # Run the site locally
 [group('dev')]
-run:
+run: export
     @cd website && npm run start

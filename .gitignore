@@ -4,5 +4,6 @@ tmp
 /bin/
 /shop-pop
 website/dist/
+website/products.json
 website/node_modules/
 website/.astro/

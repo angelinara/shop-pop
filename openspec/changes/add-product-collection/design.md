@@ -18,7 +18,8 @@ saved. The site is static, so the collection is built into it.
    ├─  I confirm the matches                 each verdict logged for distill
    └─▶ shop-pop add                          writes or updates data/products/<slug>.json
                                                     │
-                          Astro build ◀─────────────┘  static page, cheapest marked
+                          shop-pop export ◀─────────┘  what the page shows, cheapest marked
+                                  └─▶ Astro build          static page
 ```
 
 ## Goals / Non-Goals
@@ -132,8 +133,8 @@ the offer.
 Products live in `data/products/<slug>.json` and the whitelist in
 `data/retailers.json`, committed to the repo. The files hold only the current
 state, and git holds the history: `git log -p` on a product file shows how its
-prices changed. `data/` sits at the repo root because both the Go helpers and the
-site use it.
+prices changed. `data/` sits at the repo root because only the Go
+helpers read it; the site gets `export`'s output.
 - *Alternative: SQLite.* It would still need exporting to JSON for the static site,
   and its changes can't be read in a diff.
 - *Alternative: one `products.json`.* Every addition would touch the same file.
@@ -216,14 +217,36 @@ Columns: date | product | retailer | candidate | confidence | status | reason
 - 2026-12-03 | la-roche-posay-cicaplast-balm-b5-40ml | johnlewis | https://... | likely | rejected | 100ml, not 40ml
 ```
 
-**11. The site works out "cheapest" at build time.**
-An Astro content collection reads `data/products/`. A tested TypeScript function in
-`website/src/lib/` picks the offer with the lowest price, skipping offers with
-none and alternatives, which aren't the same product. The page shows each offer's shop, price, `checked` date and link. An offer
-with no price shows "price not listed" with its link, a `screenshot` offer is marked
-"from your screenshot", an alternative is marked "Alternative:" with its `differs`,
-and a product with no `fetched` offers, not counting alternatives, shows "no price
-comparison available".
+**11. Go decides what the site shows, and Astro only lays it out.**
+`export` reads and checks every saved product, and prints the list the page shows, as
+JSON. `just` runs it before each build into `website/products.json`, which isn't
+committed, so it can't go out of date. The page loops over it, with no logic of its
+own.
+
+```json
+[
+  {
+    "name": "La Roche-Posay Cicaplast Balm B5 40ml",
+    "note": "",
+    "offers": [
+      { "shop": "Boots", "price": "£11.00", "cheapest": false, "note": "From your screenshot", "url": "", "checked": "2026-12-14" },
+      { "shop": "Lookfantastic", "price": "£9.60", "cheapest": true, "note": "", "url": "https://...", "checked": "2026-12-14" }
+    ]
+  }
+]
+```
+
+- The cheapest is the lowest price, and a tie marks every offer at that price. Offers
+  with no price are skipped, and so are alternatives, which aren't the same product.
+- With fewer than two prices to compare, nothing is marked cheapest and the product's
+  note is "No price comparison available".
+- An offer with no price says "Price not listed", a `screenshot` offer is noted "From
+  your screenshot", and an alternative is noted "Alternative:" with its `differs`.
+- It fails, naming the file, when a product file is broken.
+- *Alternative: Astro reads `data/products/` itself.* Tried. It listed every field a
+  second time and needed the cheapest-offer code in TypeScript.
+- *Alternative: Go writes the HTML, with no Astro.* Simpler tools, but the layout and
+  styling are easier in Astro.
 
 **12. Go uses the standard library plus `golang.org/x/net/html`.**
 `x/net/html` reads HTML reliably to find the JSON-LD blocks and the search links.

@@ -24,6 +24,8 @@ shop-pop is an empty scaffold.
   - `fetch <url>` reads a product page's schema.org JSON-LD and returns its name,
     EAN and offer, ready for `add`, or every size's if it can't tell which.
   - `add` checks a product and writes its file, or updates an existing one.
+- Add a fourth, `export`, for the site: it prints what the page shows as JSON, with the
+  cheapest offer marked.
 - Store one JSON file per product in `data/products/`, committed to git. Git is the
   data store and keeps every earlier price.
 - From each searchable shop, always keep the link, plus whatever its JSON-LD gives,
@@ -56,7 +58,7 @@ None.
   `data/products/*.json`, `docs/shop-add.md`, and the Go packages
   `internal/product`, `internal/fetch` and `internal/search`.
 - Changed: `cmd/shop-pop/main.go` (subcommands) and `website/src/pages/index.astro`
-  (the collection), plus an Astro content collection that reads `data/products/`.
+  (the collection), which shows what `export` prints.
 - Removed: `internal/greet`.
 - Dependencies: `golang.org/x/net/html`, to find JSON-LD and links in HTML.
 - External: the helpers make plain HTTP requests to the searchable shops'

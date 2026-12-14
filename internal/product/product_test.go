@@ -358,3 +358,36 @@ func TestFillChecked(t *testing.T) {
 	assert.Equal(t, "2026-12-10", offers[0].Checked)
 	assert.Equal(t, "2026-12-01", offers[1].Checked)
 }
+
+// TestLoadAll checks that every product file is read in name order, and other
+// files are skipped.
+func TestLoadAll(t *testing.T) {
+	folder := t.TempDir()
+	files := map[string]string{
+		"b.json":    `{"name":"B","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot","checked":"2026-12-14"}]}`,
+		"a.json":    `{"name":"A","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot","checked":"2026-12-14"}]}`,
+		".DS_Store": "not a product",
+	}
+
+	for name, text := range files {
+		path := filepath.Join(folder, name)
+		require.NoError(t, os.WriteFile(path, []byte(text), 0o600))
+	}
+
+	retailers := []Retailer{{ID: "boots"}}
+	got, err := LoadAll(folder, retailers)
+	require.NoError(t, err)
+
+	// Only the two products are read, A first.
+	require.Len(t, got, 2)
+	assert.Equal(t, "A", got[0].Name)
+	assert.Equal(t, "B", got[1].Name)
+}
+
+// TestLoadAllMissingFolder checks the error when there's no products folder.
+func TestLoadAllMissingFolder(t *testing.T) {
+	folder := filepath.Join(t.TempDir(), "missing")
+
+	_, err := LoadAll(folder, nil)
+	require.EqualError(t, err, "read products: open "+folder+": no such file or directory")
+}

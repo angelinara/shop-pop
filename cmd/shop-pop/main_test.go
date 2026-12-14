@@ -403,3 +403,60 @@ func TestAddAlternative(t *testing.T) {
 	// The file holds both offers as given.
 	assert.JSONEq(t, input, readProduct(t, filepath.Join(e.products, "kindle-2024.json")))
 }
+
+// TestExport checks that export prints the saved products as the site shows them.
+func TestExport(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+
+	e := addEnv(t, first, &stdout, &stderr)
+
+	// Save a product, then clear what add printed.
+	code := run(t.Context(), []string{"add"}, e)
+	require.Equal(t, 0, code, stderr.String())
+	stdout.Reset()
+
+	code = run(t.Context(), []string{"export"}, e)
+	require.Equal(t, 0, code, stderr.String())
+
+	// The shop has its name, and the price is in pounds.
+	assert.Contains(t, stdout.String(), `"name": "Cicaplast Baume B5"`)
+	assert.Contains(t, stdout.String(), `"shop": "Boots"`)
+	assert.Contains(t, stdout.String(), `"price": "£11.00"`)
+}
+
+// TestExportFails checks that a broken product file fails with its name, and
+// prints no output.
+func TestExportFails(t *testing.T) {
+	tests := []struct {
+		name string
+		file string
+		want string
+	}{
+		{"unknown field", `{"title":"Balm"}`, `unknown field "title"`},
+		{"shop off the whitelist", `{"name":"Balm","foundAt":"superdrug","offers":[]}`, `foundAt "superdrug" is not on the whitelist`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+
+			e := addEnv(t, "", &stdout, &stderr)
+			path := filepath.Join(e.products, "balm.json")
+
+			require.NoError(t, os.MkdirAll(e.products, 0o750))
+			require.NoError(t, os.WriteFile(path, []byte(tt.file), 0o600))
+
+			code := run(t.Context(), []string{"export"}, e)
+
+			// Exit code 1 means it failed.
+			assert.Equal(t, 1, code)
+
+			// Nothing is printed as output.
+			assert.Empty(t, stdout.String())
+
+			// The error names the file and the problem.
+			assert.Contains(t, stderr.String(), path)
+			assert.Contains(t, stderr.String(), tt.want)
+		})
+	}
+}

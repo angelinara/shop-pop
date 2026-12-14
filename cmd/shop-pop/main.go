@@ -20,12 +20,14 @@ import (
 	"github.com/angelinara/shop-pop/internal/fetch"
 	"github.com/angelinara/shop-pop/internal/product"
 	"github.com/angelinara/shop-pop/internal/search"
+	"github.com/angelinara/shop-pop/internal/site"
 )
 
 const usage = `usage:
   shop-pop fetch <url>
   shop-pop search [--except <retailer>] <query>
-  shop-pop add < product.json`
+  shop-pop add < product.json
+  shop-pop export`
 
 // timeout stops a shop that never answers from hanging the skill.
 const timeout = 30 * time.Second
@@ -79,6 +81,8 @@ func run(ctx context.Context, args []string, e env) int {
 		err = runSearch(ctx, e, rest)
 	case cmd == "add" && len(rest) == 0:
 		err = runAdd(e)
+	case cmd == "export" && len(rest) == 0:
+		err = runExport(e)
 	default:
 		err = errUsage
 	}
@@ -218,7 +222,7 @@ func runAdd(e env) error {
 
 	path := filepath.Join(e.products, slug+".json")
 
-	saved, err := loadSaved(path)
+	saved, err := product.Load(path)
 
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -248,22 +252,21 @@ func runAdd(e env) error {
 	return printJSON(e.stdout, added{File: path, Commit: product.CommitMessage(slug, saved, p)})
 }
 
-// loadSaved returns the product saved at path. The error is fs.ErrNotExist if
-// there's none.
-func loadSaved(path string) (*product.Product, error) {
-	data, err := os.ReadFile(filepath.Clean(path))
+// runExport prints every saved product as the site shows it.
+func runExport(e env) error {
+	retailers, err := product.LoadRetailers(e.retailers)
 	if err != nil {
-		return nil, fmt.Errorf("read saved product: %w", err)
+		return fmt.Errorf("export: %w", err)
 	}
 
-	var saved product.Product
-
-	err = json.Unmarshal(data, &saved)
+	products, err := product.LoadAll(e.products, retailers)
 	if err != nil {
-		return nil, fmt.Errorf("parse saved product %s: %w", path, err)
+		return fmt.Errorf("export: %w", err)
 	}
 
-	return &saved, nil
+	page := site.Build(products, retailers)
+
+	return printJSON(e.stdout, page)
 }
 
 // printJSON writes v to w as indented JSON.

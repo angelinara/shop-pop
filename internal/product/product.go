@@ -3,6 +3,7 @@
 package product
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -162,7 +163,12 @@ func price(pence *int) string {
 		return "none"
 	}
 
-	return fmt.Sprintf("%d.%02d", *pence/100, *pence%100)
+	return Pounds(*pence)
+}
+
+// Pounds writes pence as pounds. For example, 960 gives "9.60".
+func Pounds(pence int) string {
+	return fmt.Sprintf("%d.%02d", pence/100, pence%100)
 }
 
 // withoutDates returns p with every offer's checked date cleared.
@@ -190,6 +196,58 @@ func LoadRetailers(path string) ([]Retailer, error) {
 	}
 
 	return retailers, nil
+}
+
+// Load reads the product saved at path. The error is fs.ErrNotExist if there's none.
+func Load(path string) (*Product, error) {
+	data, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		return nil, fmt.Errorf("read saved product: %w", err)
+	}
+
+	var saved Product
+
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+
+	err = decoder.Decode(&saved)
+	if err != nil {
+		return nil, fmt.Errorf("parse saved product %s: %w", path, err)
+	}
+
+	return &saved, nil
+}
+
+// LoadAll reads and checks every product saved in folder, in file name order.
+func LoadAll(folder string, retailers []Retailer) ([]Product, error) {
+	files, err := os.ReadDir(folder)
+	if err != nil {
+		return nil, fmt.Errorf("read products: %w", err)
+	}
+
+	products := make([]Product, 0, len(files))
+
+	for _, f := range files {
+		if filepath.Ext(f.Name()) != ".json" {
+			continue
+		}
+
+		path := filepath.Join(folder, f.Name())
+
+		p, err := Load(path)
+		if err != nil {
+			return nil, err
+		}
+
+		err = p.Check(retailers)
+		if err != nil {
+			return nil, fmt.Errorf("check %s: %w", path, err)
+		}
+
+		products = append(products, *p)
+	}
+
+	return products, nil
 }
 
 // Check returns every problem with p, joined into one error, or nil if p is valid.

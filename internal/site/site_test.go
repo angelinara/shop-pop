@@ -1,0 +1,107 @@
+package site
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/angelinara/shop-pop/internal/product"
+)
+
+// fetched returns an offer from shop. pence is 0 for no price.
+func fetched(shop string, pence int) product.Offer {
+	o := product.Offer{Retailer: shop, Source: product.Fetched, URL: "https://" + shop + ".test", Checked: "2026-12-14"}
+	if pence > 0 {
+		o.PricePence = &pence
+	}
+
+	return o
+}
+
+// alternative returns an offer from shop for a similar product.
+func alternative(shop string, pence int) product.Offer {
+	o := fetched(shop, pence)
+	o.Differs = "2026 model"
+
+	return o
+}
+
+// screenshot returns an offer from shop read from a screenshot, with no link.
+func screenshot(shop string, pence int) product.Offer {
+	o := fetched(shop, pence)
+	o.Source = product.Screenshot
+	o.URL = ""
+
+	return o
+}
+
+// TestBuild checks everything the page gets for a product.
+func TestBuild(t *testing.T) {
+	retailers := []product.Retailer{
+		{ID: "boots", Name: "Boots"},
+		{ID: "asos", Name: "ASOS"},
+		{ID: "cultbeauty", Name: "Cult Beauty"},
+		{ID: "johnlewis", Name: "John Lewis"},
+	}
+	balm := product.Product{Name: "Balm", Offers: []product.Offer{
+		screenshot("boots", 1100),
+		fetched("asos", 0),
+		fetched("cultbeauty", 960),
+		alternative("johnlewis", 500),
+	}}
+
+	got := Build([]product.Product{balm}, retailers)
+
+	// Cult Beauty is the cheapest, because John Lewis sells a different product.
+	want := []Product{{Name: "Balm", Offers: []Offer{
+		{Shop: "Boots", Price: "£11.00", Note: "From your screenshot", Checked: "2026-12-14"},
+		{Shop: "ASOS", Price: "Price not listed", URL: "https://asos.test", Checked: "2026-12-14"},
+		{Shop: "Cult Beauty", Price: "£9.60", Cheapest: true, URL: "https://cultbeauty.test", Checked: "2026-12-14"},
+		{Shop: "John Lewis", Price: "£5.00", Note: "Alternative: 2026 model", URL: "https://johnlewis.test", Checked: "2026-12-14"},
+	}}}
+	assert.Equal(t, want, got)
+}
+
+// TestBuildNoProducts checks that an empty collection gives an empty list, which
+// is [] in JSON and not null.
+func TestBuildNoProducts(t *testing.T) {
+	got := Build(nil, nil)
+
+	assert.Equal(t, []Product{}, got)
+}
+
+// TestCheapest checks which offers are marked cheapest, and that a product with
+// fewer than two prices to compare says so.
+func TestCheapest(t *testing.T) {
+	const noComparison = "No price comparison available"
+
+	tests := []struct {
+		name   string
+		offers []product.Offer
+		want   []bool // whether each offer is the cheapest
+		note   string
+	}{
+		{"second is cheaper", []product.Offer{fetched("a", 1100), fetched("b", 960)}, []bool{false, true}, ""},
+		{"tie", []product.Offer{fetched("a", 960), fetched("b", 960), fetched("c", 1100)}, []bool{true, true, false}, ""},
+		{"one offer", []product.Offer{fetched("a", 960)}, []bool{false}, noComparison},
+		{"one price", []product.Offer{fetched("a", 960), fetched("b", 0)}, []bool{false, false}, noComparison},
+		{"one price and an alternative", []product.Offer{fetched("a", 960), alternative("b", 500)}, []bool{false, false}, noComparison},
+		{"no prices", []product.Offer{fetched("a", 0), fetched("b", 0)}, []bool{false, false}, noComparison},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			page := Build([]product.Product{{Name: "Balm", Offers: tt.offers}}, nil)
+
+			got := []bool{}
+			for _, o := range page[0].Offers {
+				got = append(got, o.Cheapest)
+			}
+
+			assert.Equal(t, tt.want, got)
+
+			// The note says when there's nothing to compare.
+			assert.Equal(t, tt.note, page[0].Note)
+		})
+	}
+}
