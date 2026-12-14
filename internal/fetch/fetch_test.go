@@ -1,16 +1,16 @@
 package fetch
 
 import (
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/angelinara/shop-pop/internal/product"
 )
 
 func readPage(t *testing.T, name string) []byte {
@@ -22,98 +22,137 @@ func readPage(t *testing.T, name string) []byte {
 	return body
 }
 
-// ldTypes returns the @type of each top-level JSON-LD block.
-func ldTypes(t *testing.T, blocks []json.RawMessage) []string {
-	t.Helper()
-
-	types := make([]string, 0, len(blocks))
-
-	for _, b := range blocks {
-		var v struct {
-			Type string `json:"@type"`
-		}
-
-		require.NoError(t, json.Unmarshal(b, &v))
-
-		types = append(types, v.Type)
+// offer returns a fetched offer from shop at link. pence is 0 for no price.
+func offer(shop, link string, pence int) product.Offer {
+	o := product.Offer{Retailer: shop, Source: product.Fetched, URL: link}
+	if pence > 0 {
+		o.PricePence = &pence
 	}
 
-	return types
+	return o
 }
 
-// TestExtractSavedPages checks each saved shop page: the JSON-LD blocks it
-// returns, and that they hold the prices and EANs we expect.
+// TestExtractSavedPages checks what is read from each saved shop page.
 func TestExtractSavedPages(t *testing.T) {
+	const (
+		asos       = "https://www.asos.com/drjart/dr-jart-cicapair-gentle-foam-cleanser-150ml/prd/208601718"
+		johnLewis  = "https://www.johnlewis.com/medik8-hydr8-b5-intense-hyaluronic-acid-with-nmf-replenish-boost-serum-30ml/p109272661"
+		look       = "https://www.lookfantastic.com/p/la-roche-posay-cicaplast-balm-b5-multi-purpose-repairing-balm-40ml/13938507/"
+		cult       = "https://www.cultbeauty.co.uk/p/la-roche-posay-cicaplast-balm-b5-multi-purpose-repairing-balm-40ml/13938507/"
+		spaceNK    = "https://www.spacenk.com/uk/skincare/lipcare/lip-balm/lip-sleeping-mask-UK200051055.html"
+		selfridges = "https://www.selfridges.com/GB/en/product/the-ordinary-hyaluronic-acid-2-b5_R04282312/"
+		balm       = "La Roche-Posay Cicaplast Balm B5 Multi-Purpose Repairing Balm 40ml"
+	)
+
 	tests := []struct {
-		page  string
-		types []string
-		has   []string // must appear in the JSON-LD
+		name string
+		shop string
+		page string
+		url  string
+		want []Listing
 	}{
-		{"lookfantastic-product.html", []string{"ProductGroup", "BreadcrumbList"}, []string{`"price":11`, `"price":16.39`}},
-		{"cultbeauty-product.html", []string{"ProductGroup", "BreadcrumbList"}, []string{`"price":11`, `"price":19.9`}},
-		{"spacenk-product.html", []string{"WebPage", "ProductGroup"}, []string{`"price":"21.00"`, `"gtin13":"8809803532549"`}},
-		{"johnlewis-product.html", []string{"Product", "Organization", "WebSite", "WebPage"}, []string{`"price":"60.00"`}},
-		{"asos-product.html", []string{"Product", "BreadcrumbList"}, []string{`Cicapair Gentle Foam Cleanser 150ml`}},
-		{"selfridges-product.html", []string{"BreadcrumbList", "ProductGroup"}, []string{`"price":"8.80"`, `"size":"30ml"`}},
+		{"asos has no price", "asos", "asos-product.html", asos, []Listing{
+			{Name: "Dr. Jart+ Cicapair Gentle Foam Cleanser 150ml", Offer: offer("asos", asos, 0)},
+		}},
+		{"john lewis has the barcode in its offer", "johnlewis", "johnlewis-product.html", johnLewis, []Listing{
+			{
+				Name:  "Medik8 Hydr8 B5 Intense Hyaluronic Acid with NMF Replenish & Boost Serum, 30ml",
+				EAN:   "818625023836",
+				Offer: offer("johnlewis", johnLewis, 6000),
+			},
+		}},
+		{"space nk url names the shade", "spacenk", "spacenk-product.html", spaceNK, []Listing{
+			{Name: "LANEIGE Lip Sleeping Mask Watermelon", EAN: "8809803532549", Offer: offer("spacenk", spaceNK, 1050)},
+		}},
+		{"lookfantastic url names the size", "lookfantastic", "lookfantastic-product.html", look + "?variation=13938507", []Listing{
+			{Name: balm, Offer: offer("lookfantastic", look+"?variation=13938507", 1100)},
+		}},
+		{"lookfantastic url without the size", "lookfantastic", "lookfantastic-product.html", look, []Listing{
+			{Name: balm, Offer: offer("lookfantastic", look+"?variation=13938508", 1639)},
+			{Name: balm, Offer: offer("lookfantastic", look+"?variation=13938507", 1100)},
+		}},
+		{"cult beauty url without the size", "cultbeauty", "cultbeauty-product.html", cult, []Listing{
+			{Name: balm, Offer: offer("cultbeauty", cult+"?variation=13938508", 1990)},
+			{Name: balm, Offer: offer("cultbeauty", cult+"?variation=13938507", 1100)},
+		}},
+		{"selfridges sizes have no url", "selfridges", "selfridges-product.html", selfridges, []Listing{
+			{Name: "Hyaluronic Acid 2% + B5 - 30ml", Offer: offer("selfridges", selfridges, 880)},
+			{Name: "Hyaluronic Acid 2% + B5 - 60ml", Offer: offer("selfridges", selfridges, 880)},
+		}},
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.page, func(t *testing.T) {
-			got, err := Extract("https://shop.test/p/1", readPage(t, tt.page))
+		t.Run(tt.name, func(t *testing.T) {
+			body := readPage(t, tt.page)
+
+			got, err := Extract(tt.shop, tt.url, body)
 			require.NoError(t, err)
 
-			assert.Equal(t, "https://shop.test/p/1", got.URL)
-			assert.Equal(t, tt.types, ldTypes(t, got.JSONLD))
-
-			var all strings.Builder
-			for _, b := range got.JSONLD {
-				all.Write(b)
-			}
-
-			for _, want := range tt.has {
-				assert.Contains(t, all.String(), want)
-			}
+			// Every field is as the page has it.
+			assert.Equal(t, tt.want, got)
 		})
 	}
 }
 
-// TestExtract checks that only valid JSON-LD blocks are returned, skipping
-// invalid JSON and plain scripts.
-func TestExtract(t *testing.T) {
-	page := []byte(`<html><head><title>Shop</title>
-		<script type="application/ld+json">{"@type":"Product","name":"Balm 40ml"}</script>
-		<script type="application/ld+json">{not json</script>
-		<script>var price = {"@type":"Product","price":99};</script></head>
-		<body><h1>Balm 40ml</h1><p>£11.00</p></body></html>`)
-
-	got, err := Extract("https://shop.test/p/1", page)
-	require.NoError(t, err)
-
-	want := Page{
-		URL:    "https://shop.test/p/1",
-		JSONLD: []json.RawMessage{json.RawMessage(`{"@type":"Product","name":"Balm 40ml"}`)},
-	}
-	assert.Equal(t, want, got)
-}
-
-// TestExtractFindsProduct checks the standard ways a product can appear: in
-// @graph, in a list, with a list @type, and with an oddly written script type.
+// TestExtractFindsProduct checks the standard ways a product can appear, and that
+// anything that isn't one is skipped.
 func TestExtractFindsProduct(t *testing.T) {
 	tests := []struct {
 		name string
 		page string
 	}{
-		{"inside @graph", `<script type="application/ld+json">{"@graph":[{"@type":"WebPage"},{"@type":"Product","name":"A"}]}</script>`},
-		{"in a top-level list", `<script type="application/ld+json">[{"@type":"WebPage"},{"@type":"ProductGroup"}]</script>`},
-		{"@type is a list", `<script type="application/ld+json">{"@type":["Thing","Product"],"name":"A"}</script>`},
-		{"type in capitals with spaces", `<SCRIPT TYPE=" Application/LD+JSON ">{"@type":"Product","name":"A"}</SCRIPT>`},
+		{"inside @graph", `<script type="application/ld+json">{"@graph":[{"@type":"WebPage"},{"@type":"Product","name":"Balm"}]}</script>`},
+		{"in a top-level list", `<script type="application/ld+json">[{"@type":"WebPage"},{"@type":"ProductGroup","name":"Balm"}]</script>`},
+		{"@type is a list", `<script type="application/ld+json">{"@type":["Thing","Product"],"name":"Balm"}</script>`},
+		{"type in capitals with spaces", `<SCRIPT TYPE=" Application/LD+JSON ">{"@type":"Product","name":"Balm"}</SCRIPT>`},
+		{"size without a name", `<script type="application/ld+json">{"@type":"ProductGroup","name":"Balm","hasVariant":{"@type":"Product"}}</script>`},
+		{"size that isn't an object", `<script type="application/ld+json">{"@type":"Product","name":"Balm","hasVariant":["40ml"]}</script>`},
+		{"after invalid json", `<script type="application/ld+json">{not json</script>
+			<script type="application/ld+json">{"@type":"Product","name":"Balm"}</script>`},
+		{"next to a plain script", `<script>{"@type":"Product","name":"Other"}</script>
+			<script type="application/ld+json">{"@type":"Product","name":"Balm"}</script>`},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Extract("https://shop.test/p/1", []byte(tt.page))
+			got, err := Extract("shop", "https://shop.test/p/1", []byte(tt.page))
 			require.NoError(t, err)
-			assert.Len(t, got.JSONLD, 1)
+
+			// Only the balm is found, with the page's link.
+			want := []Listing{{Name: "Balm", Offer: offer("shop", "https://shop.test/p/1", 0)}}
+			assert.Equal(t, want, got)
+		})
+	}
+}
+
+// TestExtractPrice checks which offers give a price, and that it's in pence.
+func TestExtractPrice(t *testing.T) {
+	tests := []struct {
+		name   string
+		offers string
+		want   int // 0 for no price
+	}{
+		{"text", `{"price":"16.39","priceCurrency":"GBP"}`, 1639},
+		{"number", `{"price":19.9,"priceCurrency":"GBP"}`, 1990},
+		{"list of one", `[{"price":11,"priceCurrency":"GBP"}]`, 1100},
+		{"list of several", `[{"price":11,"priceCurrency":"GBP"},{"price":16,"priceCurrency":"GBP"}]`, 0},
+		{"euros", `{"price":"16.39","priceCurrency":"EUR"}`, 0},
+		{"no currency", `{"price":"16.39"}`, 0},
+		{"not a number", `{"price":"from 16","priceCurrency":"GBP"}`, 0},
+		{"zero", `{"price":0,"priceCurrency":"GBP"}`, 0},
+		{"not an object", `"16.39"`, 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			page := `<script type="application/ld+json">{"@type":"Product","name":"Balm","offers":` + tt.offers + `}</script>`
+
+			got, err := Extract("shop", "https://shop.test/p/1", []byte(page))
+			require.NoError(t, err)
+
+			// The offer is kept either way.
+			want := []Listing{{Name: "Balm", Offer: offer("shop", "https://shop.test/p/1", tt.want)}}
+			assert.Equal(t, want, got)
 		})
 	}
 }
@@ -134,7 +173,7 @@ func TestExtractNoProduct(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := Extract("https://shop.test/p/1", tt.page)
+			_, err := Extract("shop", "https://shop.test/p/1", tt.page)
 			require.ErrorIs(t, err, ErrNoProduct)
 		})
 	}
@@ -150,10 +189,13 @@ func TestGet(t *testing.T) {
 	srv := httptest.NewServer(page)
 	defer srv.Close()
 
-	got, err := Get(t.Context(), srv.Client(), srv.URL+"/p109272661")
+	got, err := Get(t.Context(), srv.Client(), "johnlewis", srv.URL+"/p109272661")
 	require.NoError(t, err)
 
-	assert.Len(t, got.JSONLD, 4)
+	// The page has one product.
+	assert.Len(t, got, 1)
+
+	// The shop was sent a browser's User-Agent.
 	assert.Equal(t, userAgent, page.agent)
 }
 
@@ -162,7 +204,7 @@ func TestGetBadStatus(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(forbidden))
 	defer srv.Close()
 
-	_, err := Get(t.Context(), srv.Client(), srv.URL)
+	_, err := Get(t.Context(), srv.Client(), "shop", srv.URL)
 	require.EqualError(t, err, "get "+srv.URL+": status 403")
 }
 

@@ -1,7 +1,6 @@
-// Package fetch downloads a product page and returns its schema.org JSON-LD, the
-// standard data shops publish for search engines. It has no code for any
-// particular site. The /shop-add skill reads whatever fields the JSON-LD has and
-// leaves the rest empty.
+// Package fetch downloads a product page and reads its offers from its schema.org
+// JSON-LD, the standard data shops publish for search engines. It has no code for
+// any particular site, and leaves out what the JSON-LD doesn't have.
 package fetch
 
 import (
@@ -12,17 +11,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"slices"
 	"strings"
 
 	"golang.org/x/net/html"
 )
-
-// Page is what `shop-pop fetch` prints for a product page.
-type Page struct {
-	URL    string            `json:"url"`
-	JSONLD []json.RawMessage `json:"jsonld"` // every valid JSON-LD block, as written on the page
-}
 
 // ErrNoProduct means the page has no schema.org Product or ProductGroup, such as
 // a bot wall.
@@ -34,14 +26,14 @@ const userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/5
 // maxPage stops a huge or endless response from filling memory.
 const maxPage = 10 << 20
 
-// Get downloads the product page at pageURL and extracts it.
-func Get(ctx context.Context, client *http.Client, pageURL string) (Page, error) {
+// Get downloads retailer's product page at pageURL and returns its listings.
+func Get(ctx context.Context, client *http.Client, retailer, pageURL string) ([]Listing, error) {
 	body, err := Download(ctx, client, pageURL)
 	if err != nil {
-		return Page{}, err
+		return nil, err
 	}
 
-	return Extract(pageURL, body)
+	return Extract(retailer, pageURL, body)
 }
 
 // Download gets the page at pageURL with a browser's headers, failing on any status
@@ -75,10 +67,28 @@ func Download(ctx context.Context, client *http.Client, pageURL string) ([]byte,
 	return body, nil
 }
 
-// Extract returns the JSON-LD blocks of a page downloaded from pageURL. It fails
-// with ErrNoProduct if no block describes a product.
-func Extract(pageURL string, body []byte) (Page, error) {
-	page := Page{URL: pageURL, JSONLD: []json.RawMessage{}}
+// Extract returns the listing pageURL points to, from its page's JSON-LD, or every
+// listing on the page if it can't tell. It fails with ErrNoProduct if no block
+// describes a product.
+func Extract(retailer, pageURL string, body []byte) ([]Listing, error) {
+	var listings []Listing
+
+	for _, block := range readBlocks(body) {
+		for _, p := range findProducts(block) {
+			listings = append(listings, readListings(p, retailer, pageURL)...)
+		}
+	}
+
+	if len(listings) == 0 {
+		return nil, ErrNoProduct
+	}
+
+	return pick(listings, pageURL), nil
+}
+
+// readBlocks returns every valid JSON-LD block on the page.
+func readBlocks(body []byte) []any {
+	var blocks []any
 
 	z := html.NewTokenizer(bytes.NewReader(body))
 	inLD := false
@@ -86,23 +96,31 @@ func Extract(pageURL string, body []byte) (Page, error) {
 	for {
 		switch z.Next() {
 		case html.ErrorToken:
-			if !hasProduct(page.JSONLD) {
-				return Page{}, ErrNoProduct
-			}
-
-			return page, nil
+			return blocks
 		case html.StartTagToken:
 			name, hasAttr := z.TagName()
 			inLD = string(name) == "script" && hasAttr && isLDScript(z)
 		case html.TextToken:
-			block := bytes.TrimSpace(z.Text())
+			block := z.Text()
 			if inLD && json.Valid(block) {
-				page.JSONLD = append(page.JSONLD, bytes.Clone(block))
+				blocks = append(blocks, parse(block))
 			}
 		case html.EndTagToken, html.SelfClosingTagToken, html.CommentToken, html.DoctypeToken:
 			inLD = false
 		}
 	}
+}
+
+// parse reads a valid JSON block, keeping each number as it's written.
+func parse(block []byte) any {
+	var v any
+
+	decoder := json.NewDecoder(bytes.NewReader(block))
+	decoder.UseNumber()
+
+	_ = decoder.Decode(&v) // the block was checked with json.Valid
+
+	return v
 }
 
 // isLDScript reports whether the current tag's type is application/ld+json,
@@ -118,50 +136,6 @@ func isLDScript(z *html.Tokenizer) bool {
 			return false
 		}
 	}
-}
-
-// hasProduct reports whether any block is, or holds, a schema.org Product or
-// ProductGroup.
-func hasProduct(blocks []json.RawMessage) bool {
-	for _, block := range blocks {
-		var v any
-
-		_ = json.Unmarshal(block, &v) // blocks were checked with json.Valid
-
-		if isProduct(v) {
-			return true
-		}
-	}
-
-	return false
-}
-
-func isProduct(v any) bool {
-	switch v := v.(type) {
-	case []any:
-		return slices.ContainsFunc(v, isProduct)
-	case map[string]any:
-		if isProductType(v["@type"]) {
-			return true
-		}
-
-		return isProduct(v["@graph"])
-	}
-
-	return false
-}
-
-// isProductType reports whether a JSON-LD @type, which may be one type or a list
-// of them, includes Product or ProductGroup.
-func isProductType(t any) bool {
-	switch t := t.(type) {
-	case string:
-		return t == "Product" || t == "ProductGroup"
-	case []any:
-		return slices.ContainsFunc(t, isProductType)
-	}
-
-	return false
 }
 
 // closeBody closes a response body. A close error can't change a page already

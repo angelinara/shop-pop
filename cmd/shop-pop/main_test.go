@@ -80,8 +80,8 @@ func testEnv(t *testing.T, srv *httptest.Server, stdout, stderr *bytes.Buffer) e
 	return env{stdout: stdout, stderr: stderr, client: srv.Client(), retailers: whitelist(t, srv), today: "2026-12-10"}
 }
 
-// TestFetch checks that fetch prints the page's url and JSON-LD as JSON and
-// exits 0.
+// TestFetch checks that fetch prints the page's product as JSON, with an offer
+// ready for add, and exits 0.
 func TestFetch(t *testing.T) {
 	srv := shopServer(t)
 
@@ -93,17 +93,13 @@ func TestFetch(t *testing.T) {
 	require.Equal(t, 0, code, stderr.String()) // on failure, show the error
 	assert.Empty(t, stderr.String())
 
-	// The shape of what fetch prints.
-	var got struct {
-		URL    string            `json:"url"`
-		JSONLD []json.RawMessage `json:"jsonld"`
-	}
-
-	// The output must be valid JSON, with the url asked for and the page's 4
-	// JSON-LD blocks.
-	require.NoError(t, json.Unmarshal(stdout.Bytes(), &got))
-	assert.Equal(t, srv.URL+"/p/1", got.URL)
-	assert.Len(t, got.JSONLD, 4)
+	// The shop's id comes from the whitelist, and the link is the one asked for.
+	want := `[{
+		"name": "Medik8 Hydr8 B5 Intense Hyaluronic Acid with NMF Replenish & Boost Serum, 30ml",
+		"ean": "818625023836",
+		"offer": {"retailer": "shop", "source": "fetched", "url": "` + srv.URL + `/p/1", "pricePence": 6000}
+	}]`
+	assert.JSONEq(t, want, stdout.String())
 }
 
 // TestFetchFails checks that a failed fetch prints the error on stderr, nothing
@@ -111,19 +107,32 @@ func TestFetch(t *testing.T) {
 func TestFetchFails(t *testing.T) {
 	srv := shopServer(t)
 
-	var stdout, stderr bytes.Buffer
+	tests := []struct {
+		name string
+		url  string
+		want string
+	}{
+		{"shop blocks us", srv.URL + "/blocked", "get " + srv.URL + "/blocked: status 403"},
+		{"shop off the whitelist", "https://www.superdrug.com/p/1", `"www.superdrug.com" is not a shop on the whitelist`},
+		{"not a url", "https://%", `parse "https://%": invalid URL escape "%"`},
+	}
 
-	// The fake shop answers /blocked with 403.
-	code := run(t.Context(), []string{"fetch", srv.URL + "/blocked"}, testEnv(t, srv, &stdout, &stderr))
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
 
-	// Exit code 1 means it failed.
-	assert.Equal(t, 1, code)
+			code := run(t.Context(), []string{"fetch", tt.url}, testEnv(t, srv, &stdout, &stderr))
 
-	// Nothing is printed as output.
-	assert.Empty(t, stdout.String())
+			// Exit code 1 means it failed.
+			assert.Equal(t, 1, code)
 
-	// The error is printed.
-	assert.Equal(t, "shop-pop: fetch: get "+srv.URL+"/blocked: status 403\n", stderr.String())
+			// Nothing is printed as output.
+			assert.Empty(t, stdout.String())
+
+			// The error is printed.
+			assert.Equal(t, "shop-pop: fetch: "+tt.want+"\n", stderr.String())
+		})
+	}
 }
 
 // TestSearch checks that search searches every searchable shop and prints each

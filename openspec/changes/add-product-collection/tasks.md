@@ -17,7 +17,7 @@
 
 - [x] 3.1 Add an `internal/fetch` package that downloads a page with a browser User-Agent and returns only its JSON-LD blocks, failing when none is a `Product` or `ProductGroup`, tested against the saved pages
 - [x] 3.2 Wire `fetch <url>` into `cmd/shop-pop`, printing `{url, jsonld}` as JSON, with errors on stderr and a non-zero exit
-- [ ] 3.3 Make `fetch` read the standard JSON-LD fields (`name`, `offers.price`, `gtin13`, `gtin12`, `gtin`) for the variant the URL points to, and print `{name, ean, offer}`, or every variant when it can't tell, with no code for any particular shop; test it against each saved product page
+- [x] 3.3 Make `fetch` read the standard JSON-LD fields (`name`, `offers.price`, `gtin13`, `gtin12`, `gtin`), and print a list of `{name, ean, offer}` with the size the URL points to, or every size when it can't tell, with no code for any particular shop; test it against each saved product page
 
 ## 4. `shop-pop search`
 

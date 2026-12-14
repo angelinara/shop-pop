@@ -11,6 +11,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -97,16 +98,43 @@ func run(ctx context.Context, args []string, e env) int {
 	return 0
 }
 
-func runFetch(ctx context.Context, e env, url string) error {
-	ctx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-
-	page, err := fetch.Get(ctx, e.client, url)
+// runFetch prints the listings on a whitelisted shop's product page.
+func runFetch(ctx context.Context, e env, pageURL string) error {
+	retailers, err := product.LoadRetailers(e.retailers)
 	if err != nil {
 		return fmt.Errorf("fetch: %w", err)
 	}
 
-	return printJSON(e.stdout, page)
+	link, err := url.Parse(pageURL)
+	if err != nil {
+		return fmt.Errorf("fetch: %w", err)
+	}
+
+	r, onList := findDomain(retailers, link.Host)
+	if !onList {
+		return fmt.Errorf("fetch: %q is not a shop on the whitelist", link.Host)
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	listings, err := fetch.Get(ctx, e.client, r.ID, pageURL)
+	if err != nil {
+		return fmt.Errorf("fetch: %w", err)
+	}
+
+	return printJSON(e.stdout, listings)
+}
+
+// findDomain returns the retailer with this domain, and whether it's on the list.
+func findDomain(retailers []product.Retailer, domain string) (product.Retailer, bool) {
+	for _, r := range retailers {
+		if r.Domain == domain {
+			return r, true
+		}
+	}
+
+	return product.Retailer{}, false
 }
 
 // runSearch searches every searchable shop. The query may be quoted or not:

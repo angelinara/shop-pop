@@ -21,7 +21,7 @@ flowchart LR
     search -->|3. links| skill
 
     skill -->|4. fetch| fetch[shop-pop fetch]
-    fetch -->|5. JSON-LD| skill
+    fetch -->|5. offer| skill
 
     skill -->|6. add| add[shop-pop add]
     add -->|7. save| data[(data/products/*.json)]

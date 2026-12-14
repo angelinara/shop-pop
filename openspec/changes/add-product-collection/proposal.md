@@ -22,7 +22,7 @@ shop-pop is an empty scaffold.
   - `search [--except <retailer>] <query>` lists candidate product links on every
     searchable shop.
   - `fetch <url>` reads a product page's schema.org JSON-LD and returns its name,
-    EAN and offer, ready for `add`.
+    EAN and offer, ready for `add`, or every size's if it can't tell which.
   - `add` checks a product and writes its file, or updates an existing one.
 - Store one JSON file per product in `data/products/`, committed to git. Git is the
   data store and keeps every earlier price.

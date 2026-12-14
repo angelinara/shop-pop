@@ -41,7 +41,7 @@ type Offer struct {
 	Source     Source `json:"source"`
 	URL        string `json:"url,omitempty"`
 	PricePence *int   `json:"pricePence,omitempty"` // nil when the shop gave no price
-	Checked    string `json:"checked"`              // date the offer was read, as 2006-01-02
+	Checked    string `json:"checked,omitempty"`    // date the offer was read, as 2006-01-02
 }
 
 // Product is one file in data/products/.

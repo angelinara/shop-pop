@@ -82,22 +82,27 @@ Most shops describe their products in schema.org JSON-LD, the standard they publ
 for search engines, in `<script type="application/ld+json">` blocks. Because it's a
 standard, Go can read it the same way for every shop. What the helpers avoid is
 parsing each shop's own HTML. `fetch` downloads the page with a browser User-Agent,
-finds the `Product` or `ProductGroup`, and returns the variant the URL points to:
+finds the `Product` or `ProductGroup`, and returns a list with the size or shade the
+URL points to:
 
 ```json
-{
-  "name": "La Roche-Posay Cicaplast Balm B5 40ml",
-  "ean": "3337875816809",
-  "offer": { "retailer": "lookfantastic", "source": "fetched", "url": "...", "pricePence": 960 }
-}
+[
+  {
+    "name": "La Roche-Posay Cicaplast Balm B5 40ml",
+    "ean": "3337875816809",
+    "offer": { "retailer": "lookfantastic", "source": "fetched", "url": "...", "pricePence": 960 }
+  }
+]
 ```
 
 - It reads only standard fields: `name`, `offers.price` in pence, and `gtin13`,
-  `gtin12` or `gtin` as the EAN. A field the JSON-LD doesn't have is left out, such
-  as ASOS's price.
-- The variant is the one whose `url` or `offers.url` is the page's URL. When none
-  is, it returns every variant in `variants`, and the skill picks one.
-- The retailer is the whitelist shop whose `domain` is the URL's host.
+  `gtin12` or `gtin` as the EAN, on the product or in its offer. A field the JSON-LD
+  doesn't have is left out, such as ASOS's price.
+- A price is left out when it isn't in pounds, or when one size has several offers.
+- The size is the one whose `offers.url` or `url` is the page's URL. When it can't
+  tell, the list has every size, and the skill picks one.
+- The retailer is the whitelist shop whose `domain` is the URL's host. Any other
+  host fails.
 - It fails with "no product data on the page" when no block is a schema.org
   `Product` or `ProductGroup`, which is how a bot wall shows up.
 
