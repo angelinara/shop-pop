@@ -50,3 +50,10 @@
 - [x] 7.2 Mark the cheapest offer in `export`, and test it, including a tie, a single offer, and offers with no price and alternatives, which it skips; have `just` write `website/products.json` before the site is linted, built or run
 - [x] 7.3 Replace the placeholder `index.astro` with the collection from `website/products.json`, laid out for hundreds of products: a tile for each product with its name and lowest price, a search box, category tags, and a pop-up with every offer's shop, price, note, checked date and link, the cheapest marked
 - [ ] 7.4 Check `just lint`, `just test` and `just build` pass, and the page shows the product from 6.8
+
+## 8. Categories
+
+- [ ] 8.1 Add `data/categories.json`, the list of categories a product can have, so each is always spelt the same way
+- [ ] 8.2 Give a product a `category` that must be on the list, checked by `add` and `export`, and set the Kindle's; test each
+- [ ] 8.3 Have the skill suggest a category from the list, for me to confirm before it saves
+- [ ] 8.4 Print each product's category in `export`, and have the page use it for its tags, where every product is in Other until then

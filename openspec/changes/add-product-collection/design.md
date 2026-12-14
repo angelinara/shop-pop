@@ -254,7 +254,15 @@ own.
 - *Alternative: Go writes the HTML, with no Astro.* Simpler tools, but the layout and
   styling are easier in Astro.
 
-**12. Go uses the standard library plus `golang.org/x/net/html`.**
+**12. Each product has one category, from a fixed list.**
+With hundreds of products, I'll often want to browse a type, such as Lips, rather than
+search by name. `data/categories.json` lists the categories, like the whitelist does
+for shops, so one category never ends up spelt two ways. The skill suggests one and I
+confirm it. To use a new category, I add it to the list first.
+- *Alternative: several tags per product.* More flexible, but more to keep tidy, and
+  one category is enough to browse by.
+
+**13. Go uses the standard library plus `golang.org/x/net/html`.**
 `x/net/html` reads HTML reliably to find the JSON-LD blocks and the search links.
 Tests run against saved pages in `testdata/`, so they never touch the network.
 
