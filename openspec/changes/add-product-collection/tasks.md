@@ -53,7 +53,7 @@
 
 ## 8. Categories
 
-- [ ] 8.1 Add `data/categories.json`, the list of categories a product can have, so each is always spelt the same way
+- [ ] 8.1 Add `data/categories.json`, the list of categories a product can have, so each is always spelt the same way, including "Own shop only" for a brand's product only its own shop sells, like the Next rucksack and the Papier diary
 - [ ] 8.2 Give a product a `category` that must be on the list, checked by `add` and `export`, and set the Kindle's; test each
 - [ ] 8.3 Have the skill suggest a category from the list, for me to confirm before it saves
 - [ ] 8.4 Print each product's category in `export`, and have the page use it for its tags, where every product is in Other until then
