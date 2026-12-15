@@ -40,7 +40,8 @@ saved. The site is static, so the collection is built into it.
   services.
 - Searching or fetching screenshot-only shops, or any shop off the whitelist.
 - Delivery costs, member prices and price per ml. "Cheapest" means the lowest
-  listed price.
+  listed price, marked only when another price is higher; when the lowest is
+  shared by every shop, those prices are just coloured.
 - A way for anyone other than me to add products.
 
 ## Decisions
@@ -230,8 +231,8 @@ own.
     "price": "£9.60",
     "note": "",
     "offers": [
-      { "shop": "Boots", "price": "£11.00", "cheapest": false, "note": "From your screenshot", "url": "", "checked": "2026-12-14" },
-      { "shop": "Lookfantastic", "price": "£9.60", "cheapest": true, "note": "", "url": "https://...", "checked": "2026-12-14" }
+      { "shop": "Boots", "price": "£11.00", "lowest": false, "cheapest": false, "note": "From your screenshot", "url": "", "checked": "2026-12-14" },
+      { "shop": "Lookfantastic", "price": "£9.60", "lowest": true, "cheapest": true, "note": "", "url": "https://...", "checked": "2026-12-14" }
     ]
   }
 ]

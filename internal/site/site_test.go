@@ -10,7 +10,12 @@ import (
 
 // fetched returns an offer from shop. pence is 0 for no price.
 func fetched(shop string, pence int) product.Offer {
-	o := product.Offer{Retailer: shop, Source: product.Fetched, URL: "https://" + shop + ".test", Checked: "2026-12-14"}
+	o := product.Offer{
+		Retailer: shop,
+		Source:   product.Fetched,
+		URL:      "https://" + shop + ".test",
+		Checked:  "2026-12-14",
+	}
 	if pence > 0 {
 		o.PricePence = &pence
 	}
@@ -56,7 +61,7 @@ func TestBuild(t *testing.T) {
 	want := []Product{{Name: "Balm", Price: "£9.60", Offers: []Offer{
 		{Shop: "Boots", Price: "£11.00", Note: "From your screenshot", Checked: "2026-12-14"},
 		{Shop: "ASOS", Price: "Price not listed", URL: "https://asos.test", Checked: "2026-12-14"},
-		{Shop: "Cult Beauty", Price: "£9.60", Cheapest: true, URL: "https://cultbeauty.test", Checked: "2026-12-14"},
+		{Shop: "Cult Beauty", Price: "£9.60", Lowest: true, Cheapest: true, URL: "https://cultbeauty.test", Checked: "2026-12-14"},
 		{Shop: "John Lewis", Price: "£5.00", Note: "Alternative: 2026 model", URL: "https://johnlewis.test", Checked: "2026-12-14"},
 	}}}
 	assert.Equal(t, want, got)
@@ -78,7 +83,9 @@ func TestLowest(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			page := Build([]product.Product{{Name: "Balm", Offers: tt.offers}}, nil)
+			balm := product.Product{Name: "Balm", Offers: tt.offers}
+			products := []product.Product{balm}
+			page := Build(products, nil)
 
 			// An alternative is never the lowest.
 			assert.Equal(t, tt.price, page[0].Price)
@@ -94,35 +101,48 @@ func TestBuildNoProducts(t *testing.T) {
 	assert.Equal(t, []Product{}, got)
 }
 
-// TestCheapest checks which offers are marked cheapest, and that a product with
-// fewer than two prices to compare says so.
+// TestCheapest checks which offers have the lowest price, which are marked
+// cheapest because another price is higher, and that a product with fewer than
+// two prices to compare says so.
 func TestCheapest(t *testing.T) {
 	const noComparison = "No price comparison available"
 
 	tests := []struct {
-		name   string
-		offers []product.Offer
-		want   []bool // whether each offer is the cheapest
-		note   string
+		name     string
+		offers   []product.Offer
+		lowest   []bool // whether each offer has the lowest price
+		cheapest []bool // whether each offer is marked cheapest
+		note     string
 	}{
-		{"second is cheaper", []product.Offer{fetched("a", 1100), fetched("b", 960)}, []bool{false, true}, ""},
-		{"tie", []product.Offer{fetched("a", 960), fetched("b", 960), fetched("c", 1100)}, []bool{true, true, false}, ""},
-		{"one offer", []product.Offer{fetched("a", 960)}, []bool{false}, noComparison},
-		{"one price", []product.Offer{fetched("a", 960), fetched("b", 0)}, []bool{false, false}, noComparison},
-		{"one price and an alternative", []product.Offer{fetched("a", 960), alternative("b", 500)}, []bool{false, false}, noComparison},
-		{"no prices", []product.Offer{fetched("a", 0), fetched("b", 0)}, []bool{false, false}, noComparison},
+		{"second is cheaper", []product.Offer{fetched("a", 1100), fetched("b", 960)}, []bool{false, true}, []bool{false, true}, ""},
+		{"tie below a higher price", []product.Offer{fetched("a", 960), fetched("b", 960), fetched("c", 1100)}, []bool{true, true, false}, []bool{true, true, false}, ""},
+		{"all the same", []product.Offer{fetched("a", 960), fetched("b", 960)}, []bool{true, true}, []bool{false, false}, ""},
+		{"same with a pricier alternative", []product.Offer{fetched("a", 960), fetched("b", 960), alternative("c", 1100)}, []bool{true, true, false}, []bool{false, false, false}, ""},
+		{"one offer", []product.Offer{fetched("a", 960)}, []bool{false}, []bool{false}, noComparison},
+		{"one price", []product.Offer{fetched("a", 960), fetched("b", 0)}, []bool{false, false}, []bool{false, false}, noComparison},
+		{"one price and an alternative", []product.Offer{fetched("a", 960), alternative("b", 500)}, []bool{false, false}, []bool{false, false}, noComparison},
+		{"no prices", []product.Offer{fetched("a", 0), fetched("b", 0)}, []bool{false, false}, []bool{false, false}, noComparison},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			page := Build([]product.Product{{Name: "Balm", Offers: tt.offers}}, nil)
+			balm := product.Product{Name: "Balm", Offers: tt.offers}
+			products := []product.Product{balm}
+			page := Build(products, nil)
 
-			got := []bool{}
+			lowest := []bool{}
+			cheapest := []bool{}
+
 			for _, o := range page[0].Offers {
-				got = append(got, o.Cheapest)
+				lowest = append(lowest, o.Lowest)
+				cheapest = append(cheapest, o.Cheapest)
 			}
 
-			assert.Equal(t, tt.want, got)
+			// Only offers with their own price can have the lowest.
+			assert.Equal(t, tt.lowest, lowest)
+
+			// Cheapest needs another price that's higher.
+			assert.Equal(t, tt.cheapest, cheapest)
 
 			// The note says when there's nothing to compare.
 			assert.Equal(t, tt.note, page[0].Note)
