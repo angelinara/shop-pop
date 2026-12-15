@@ -60,5 +60,11 @@
     "name": "Apple",
     "domain": "www.apple.com",
     "search": "https://www.apple.com/uk/search/{query}?src=globalnav"
+  },
+  {
+    "id": "papier",
+    "name": "Papier",
+    "domain": "www.papier.com",
+    "search": "https://www.papier.com/search/{query}"
   }
 ]
