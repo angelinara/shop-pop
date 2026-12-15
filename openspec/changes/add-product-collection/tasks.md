@@ -49,7 +49,7 @@
 - [x] 7.1 Add `shop-pop export`: read and check every product in `data/products/`, failing on a broken file, and print what the page shows as JSON, with each shop's name, price text, notes and link
 - [x] 7.2 Mark the cheapest offer in `export`, and test it, including a tie, a single offer, and offers with no price and alternatives, which it skips; have `just` write `website/products.json` before the site is linted, built or run
 - [x] 7.3 Replace the placeholder `index.astro` with the collection from `website/products.json`, laid out for hundreds of products: a tile for each product with its name and lowest price, a search box, category tags, and a pop-up with every offer's shop, price, note, checked date and link, the cheapest marked
-- [ ] 7.4 Check `just lint`, `just test` and `just build` pass, and the page shows the product from 6.8
+- [x] 7.4 Check `just lint`, `just test` and `just build` pass, and the page shows the product from 6.8
 
 ## 8. Categories
 
