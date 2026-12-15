@@ -1,0 +1,28 @@
+{
+  "name": "Apple AirPods 5 with Active Noise Cancellation and Wireless Charging Case",
+  "ean": "195951378718",
+  "foundAt": "apple",
+  "offers": [
+    {
+      "retailer": "apple",
+      "source": "fetched",
+      "url": "https://www.apple.com/uk/shop/buy-airpods/airpods-5/with-wireless-charging-case",
+      "pricePence": 13900,
+      "checked": "2026-12-15"
+    },
+    {
+      "retailer": "johnlewis",
+      "source": "fetched",
+      "url": "https://www.johnlewis.com/airpods-5th-generation-with-active-noise-cancellation-wireless-charging-case-white/p115930325",
+      "pricePence": 13900,
+      "checked": "2026-12-15"
+    },
+    {
+      "retailer": "amazon",
+      "source": "screenshot",
+      "url": "https://www.amazon.co.uk/dp/B0HJB781TY",
+      "pricePence": 13398,
+      "checked": "2026-12-15"
+    }
+  ]
+}

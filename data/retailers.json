@@ -54,5 +54,11 @@
     "id": "kyliecosmetics",
     "name": "Kylie Cosmetics",
     "domain": "kyliejennercosmetics.co.uk"
+  },
+  {
+    "id": "apple",
+    "name": "Apple",
+    "domain": "www.apple.com",
+    "search": "https://www.apple.com/uk/search/{query}?src=globalnav"
   }
 ]

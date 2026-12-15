@@ -12,3 +12,6 @@ Columns: date | product | retailer | candidate | confidence | status | reason
 - 2026-12-15 | kylie-cosmetics-glossy-lip-kit-kylie | lookfantastic | https://www.lookfantastic.com/p/kylie-cosmetics-glossy-lip-kit-kylie/16718460/ | likely | accepted | 
 - 2026-12-15 | kylie-cosmetics-glossy-lip-kit-kylie | selfridges | https://www.selfridges.com/GB/en/product/kylie-by-kylie-jenner-glossy-lip-kit_R04484979/ | likely | accepted | 
 - 2026-12-15 | kylie-cosmetics-glossy-lip-kit-kylie | asos | https://www.asos.com/kylie-cosmetics-by-kylie-jenner/kylie-cosmetics-glossy-lip-kit-espresso/prd/209069496#colourWayId-209069498 | unlikely | alternative | Espresso shade
+- 2026-12-15 | apple-airpods-5-with-active-noise-cancellation-and-wireless-charging-case | johnlewis | https://www.johnlewis.com/airpods-5th-generation-with-active-noise-cancellation-wireless-charging-case-white/p115930325 | likely | accepted | 
+- 2026-12-15 | apple-airpods-5-with-active-noise-cancellation-and-wireless-charging-case | johnlewis | https://www.johnlewis.com/airpods-5th-generation-with-active-noise-cancellation-usb-c-charging-case-white/p115930326 | unlikely | rejected | one offer per shop; wireless kept
+- 2026-12-15 | apple-airpods-5-with-active-noise-cancellation-and-wireless-charging-case | amazon | https://www.amazon.co.uk/dp/B0HJB781TY | likely | accepted | 
