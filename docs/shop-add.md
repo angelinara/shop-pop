@@ -5,3 +5,6 @@ it as an alternative. `/distill` turns the rejections into lessons for the skill
 
 Columns: date | product | retailer | candidate | confidence | status | reason
 - 2026-12-14 | amazon-kindle-16gb-2024-with-ads-matcha | johnlewis | https://www.johnlewis.com/amazon-kindle-2026-ereader-6-high-resolution-illuminated-touch-screen-16gb-with-special-offers/graphite/p115960445 | unlikely | alternative | 2026 model, Graphite
+- 2026-12-15 | kylie-cosmetics-skin-tint-blurring-elixir-foundation-30ml-4-5wn-warm-neutral | lookfantastic | https://www.lookfantastic.com/p/kylie-cosmetics-skin-tint-blurring-elixir-foundation-30ml-various-shades/15395632/?variation=15395851 | likely | accepted | 
+- 2026-12-15 | kylie-cosmetics-skin-tint-blurring-elixir-foundation-30ml-4-5wn-warm-neutral | selfridges | https://www.selfridges.com/GB/en/product/kylie-by-kylie-jenner-skin-tint-blurring-elixir-foundation-30ml_R04354509/ | likely | accepted | 
+- 2026-12-15 | kylie-cosmetics-skin-tint-blurring-elixir-foundation-30ml-4-5wn-warm-neutral | asos | https://www.asos.com/kylie-cosmetics-by-kylie-jenner/kylie-cosmetics-skin-tint-blurring-elixir-foundation/prd/207762326#colourWayId-207762328 | unsure | accepted | 

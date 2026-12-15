@@ -1,0 +1,33 @@
+{
+  "name": "Kylie Cosmetics Skin Tint Blurring Elixir Foundation 30ml, 4.5WN Warm Neutral",
+  "foundAt": "boots",
+  "offers": [
+    {
+      "retailer": "boots",
+      "source": "screenshot",
+      "url": "https://www.boots.com/kylie-cos-silk-on-my-skin-tint-30ml-10347384",
+      "pricePence": 2800,
+      "checked": "2026-12-15"
+    },
+    {
+      "retailer": "lookfantastic",
+      "source": "fetched",
+      "url": "https://www.lookfantastic.com/p/kylie-cosmetics-skin-tint-blurring-elixir-foundation-30ml-various-shades/15395632/?variation=15395851",
+      "pricePence": 2800,
+      "checked": "2026-12-15"
+    },
+    {
+      "retailer": "selfridges",
+      "source": "fetched",
+      "url": "https://www.selfridges.com/GB/en/product/kylie-by-kylie-jenner-skin-tint-blurring-elixir-foundation-30ml_R04354509/",
+      "pricePence": 2800,
+      "checked": "2026-12-15"
+    },
+    {
+      "retailer": "asos",
+      "source": "fetched",
+      "url": "https://www.asos.com/kylie-cosmetics-by-kylie-jenner/kylie-cosmetics-skin-tint-blurring-elixir-foundation/prd/207762326#colourWayId-207762328",
+      "checked": "2026-12-15"
+    }
+  ]
+}
