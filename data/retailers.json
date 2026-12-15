@@ -46,6 +46,11 @@
     "domain": "www.amazon.co.uk"
   },
   {
+    "id": "next",
+    "name": "Next",
+    "domain": "www.next.co.uk"
+  },
+  {
     "id": "kyliecosmetics",
     "name": "Kylie Cosmetics",
     "domain": "kyliecosmetics.com"
