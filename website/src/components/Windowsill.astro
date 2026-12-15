@@ -5,7 +5,7 @@
 <svg viewBox="0 0 480 182" aria-hidden="true">
   <defs>
     <!-- Makes the lines waver a little, as if drawn by hand. -->
-    <filter id="pencil" x="-5%" y="-5%" width="110%" height="110%">
+    <filter id="sill-pencil" x="-5%" y="-5%" width="110%" height="110%">
       <feTurbulence
         type="fractalNoise"
         baseFrequency="0.035"
@@ -14,19 +14,19 @@
       ></feTurbulence>
       <feDisplacementMap in="SourceGraphic" scale="3.5"></feDisplacementMap>
     </filter>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="sill-sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#dfe6df"></stop>
       <stop offset="0.75" stop-color="#fbeedb"></stop>
     </linearGradient>
-    <clipPath id="pane">
+    <clipPath id="sill-pane">
       <path d="M144 160V62C144 28 182 10 240 10S336 28 336 62V160Z"></path>
     </clipPath>
   </defs>
 
-  <g filter="url(#pencil)">
+  <g filter="url(#sill-pencil)">
     <!-- The view -->
-    <g clip-path="url(#pane)">
-      <rect x="140" y="6" width="200" height="156" fill="url(#sky)"></rect>
+    <g clip-path="url(#sill-pane)">
+      <rect x="140" y="6" width="200" height="156" fill="url(#sill-sky)"></rect>
       <path
         d="M186 58c2-9 14-11 19-5 6-8 20-5 21 5 8 0 8 9 0 9h-42c-8 0-7-9 2-9z"
         fill="#fffaf1"
@@ -171,31 +171,6 @@
   }
 
   .steam path {
-    opacity: 0.75;
-    animation: rise 5s ease-in-out infinite;
-  }
-
-  .steam path + path {
-    animation-delay: -2.5s;
-  }
-
-  @keyframes rise {
-    0% {
-      opacity: 0;
-      translate: 0 8px;
-    }
-    50% {
-      opacity: 0.85;
-    }
-    100% {
-      opacity: 0;
-      translate: 0 -8px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .steam path {
-      animation: none;
-    }
+    opacity: 0.7;
   }
 </style>

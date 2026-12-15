@@ -242,8 +242,9 @@ own.
 - The page has to work for hundreds of products. Each is one small tile with its name
   and lowest price, and clicking it opens every offer. A search box and a tag for each
   category, run in the browser, narrow the tiles, and it shows 30 at a time.
-- It has one look, with no dark mode: a drawing of a kitchen windowsill above plain
-  cream, with dusty pink and warm brown, like a café menu.
+- It has one look, with no dark mode, over plain cream. A button swaps the drawing at the
+  top between a café table from above and a kitchen windowsill, and it remembers which;
+  nothing in it moves. The colours are dusty pink and warm brown, like a café menu.
 - With fewer than two prices to compare, nothing is marked cheapest and the product's
   note is "No price comparison available".
 - An offer with no price says "Price not listed", a `screenshot` offer is noted "From

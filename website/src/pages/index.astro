@@ -1,6 +1,7 @@
 ---
 // Go decides what's shown: `shop-pop export` writes products.json before each build.
 import products from "../../products.json";
+import Table from "../components/Table.astro";
 import Windowsill from "../components/Windowsill.astro";
 import { siteName } from "../lib/site";
 
@@ -20,10 +21,28 @@ const categories = [...new Set(products.map(categoryOf))].sort();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{siteName}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Picks the saved scene before the page is drawn, so it never flickers. -->
+    <script is:inline>
+      document.documentElement.dataset.scene =
+        localStorage.getItem("scene") ?? "table";
+    </script>
   </head>
   <body>
     <header>
-      <Windowsill />
+      <div class="scene table">
+        <Table />
+      </div>
+      <div class="scene sill">
+        <Windowsill />
+      </div>
+      <button
+        type="button"
+        id="scene"
+        class="switch"
+        role="switch"
+        aria-checked="false"
+        aria-label="Windowsill picture"
+      ></button>
       <h1>{siteName}</h1>
     </header>
 
@@ -125,6 +144,7 @@ const categories = [...new Set(products.map(categoryOf))].sort();
   }
 
   const query = find<HTMLInputElement>("#query");
+  const scene = find<HTMLButtonElement>("#scene");
   const count = find<HTMLElement>("#count");
   const none = find<HTMLElement>("#none");
   const more = find<HTMLButtonElement>("#more");
@@ -186,6 +206,25 @@ const categories = [...new Set(products.map(categoryOf))].sort();
     show();
   }
 
+  // switchScene swaps the picture at the top between the café table and the
+  // windowsill, and remembers the choice.
+  function switchScene() {
+    const page = document.documentElement;
+    const next = page.dataset.scene === "sill" ? "table" : "sill";
+
+    page.dataset.scene = next;
+    localStorage.setItem("scene", next);
+    markScene();
+  }
+
+  // markScene tells screen readers whether the windowsill is on.
+  function markScene() {
+    const isSill = document.documentElement.dataset.scene === "sill";
+    scene.setAttribute("aria-checked", String(isSill));
+  }
+
+  markScene();
+  scene.addEventListener("click", switchScene);
   query.addEventListener("input", showFromStart);
   more.addEventListener("click", showMore);
   addEventListener("hashchange", showFromStart);
@@ -251,13 +290,65 @@ const categories = [...new Set(products.map(categoryOf))].sort();
   }
 
   header {
-    width: min(27rem, 100%);
+    width: min(40rem, 100%);
     margin: 0 auto 1.25rem;
     text-align: center;
   }
 
+  /* Only the chosen picture shows: the café table, unless the windowsill is picked. */
+  :root:not([data-scene="sill"]) .sill,
+  :root[data-scene="sill"] .table {
+    display: none;
+  }
+
+  /* Both pictures are the windowsill's size and sit on the same line, so the switch
+     stays put when they swap. */
+  .scene {
+    display: flex;
+    align-items: flex-end;
+    width: min(27rem, 100%);
+    aspect-ratio: 480 / 182;
+    margin: 0 auto;
+  }
+
+  .scene > :global(svg) {
+    width: 100%;
+  }
+
+  /* An on/off switch with no words: its knob slides right for the windowsill. */
+  .switch {
+    position: relative;
+    width: 2.75rem;
+    height: 1.5rem;
+    margin-top: 0.75rem;
+    padding: 0;
+    border: 1.5px solid var(--line);
+    border-radius: 1rem;
+    background: var(--paper);
+  }
+
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 0.1875rem;
+    left: 0.1875rem;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    background: var(--ink);
+    transition: translate 0.2s;
+  }
+
+  .switch[aria-checked="true"] {
+    background: var(--pink);
+  }
+
+  .switch[aria-checked="true"]::after {
+    translate: 1.25rem 0;
+  }
+
   h1 {
-    margin: 0.5rem 0 0;
+    margin: 1rem 0 0;
     font-size: 2.75rem;
     font-style: italic;
     font-weight: 400;
