@@ -1,0 +1,41 @@
+{
+  "name": "Kylie Cosmetics Glossy Lip Kit, Kylie",
+  "foundAt": "boots",
+  "offers": [
+    {
+      "retailer": "boots",
+      "source": "screenshot",
+      "url": "https://www.boots.com/kylie-cosmetics-glossy-lip-kit-10360682",
+      "pricePence": 2900,
+      "checked": "2026-12-15"
+    },
+    {
+      "retailer": "kyliecosmetics",
+      "source": "screenshot",
+      "url": "https://kyliejennercosmetics.co.uk/products/glossy-lip-kit?variant=56200428257661",
+      "pricePence": 2900,
+      "checked": "2026-12-15"
+    },
+    {
+      "retailer": "lookfantastic",
+      "source": "fetched",
+      "url": "https://www.lookfantastic.com/p/kylie-cosmetics-glossy-lip-kit-kylie/16718460/",
+      "pricePence": 2900,
+      "checked": "2026-12-15"
+    },
+    {
+      "retailer": "selfridges",
+      "source": "fetched",
+      "url": "https://www.selfridges.com/GB/en/product/kylie-by-kylie-jenner-glossy-lip-kit_R04484979/",
+      "pricePence": 2900,
+      "checked": "2026-12-15"
+    },
+    {
+      "retailer": "asos",
+      "source": "fetched",
+      "url": "https://www.asos.com/kylie-cosmetics-by-kylie-jenner/kylie-cosmetics-glossy-lip-kit-espresso/prd/209069496#colourWayId-209069498",
+      "differs": "Espresso shade",
+      "checked": "2026-12-15"
+    }
+  ]
+}
