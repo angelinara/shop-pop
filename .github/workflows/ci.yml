@@ -1,41 +1,28 @@
-# Lint, test and build every push and pull request, with the same recipes developers run.
 name: CI
 
 on:
-  push:
-    branches: [master]
   pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
 
 jobs:
-  lint-test-build:
+  check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: website/package-lock.json
-
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-          cache-dependency-path: go.sum
-
-      - uses: extractions/setup-just@v2
-
-      - name: Install dependencies and Go tools
-        run: |
-          cd website && npm ci && cd ..
-          go install github.com/mfridman/tparse@latest
-          curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b "$(go env GOPATH)/bin" v2.15.0
-
-      - name: Lint
-        run: just lint
-
-      - name: Test
-        run: just test
-
-      - name: Build
-        run: just build
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: extractions/setup-just@v4
+      - run: |
+          GOTOOLCHAIN=auto go install github.com/mfridman/tparse@latest
+          curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.15.0
+          cd website && npm ci
+      - run: just lint
+      - run: just test
+      - run: just build
