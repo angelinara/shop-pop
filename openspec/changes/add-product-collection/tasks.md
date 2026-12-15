@@ -42,7 +42,7 @@
 - [x] 6.5 Add `docs/shop-add.md` with its header and columns, declare it as `metadata.verdict-log`, log one line per proposed match, and ask me for a reason when I reject one
 - [x] 6.6 Read `.claude/skills/shop-add/memory.md` at the start of each run, if it exists
 - [x] 6.7 Let an offer have an optional `differs`, so a similar product can be kept as an alternative, and have the skill offer it
-- [ ] 6.8 Add one real product end to end, rejecting at least one match, and check its file and log lines
+- [x] 6.8 Add one real product end to end, rejecting at least one match, and check its file and log lines
 
 ## 7. Site
 
