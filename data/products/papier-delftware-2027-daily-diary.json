@@ -1,0 +1,13 @@
+{
+  "name": "Papier Delftware 2027 Daily Diary",
+  "foundAt": "papier",
+  "offers": [
+    {
+      "retailer": "papier",
+      "source": "fetched",
+      "url": "https://www.papier.com/delftware-52434",
+      "pricePence": 2550,
+      "checked": "2026-12-15"
+    }
+  ]
+}
