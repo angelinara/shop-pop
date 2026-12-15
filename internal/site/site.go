@@ -17,10 +17,11 @@ type Product struct {
 // Offer is one shop's listing on the page.
 type Offer struct {
 	Shop     string `json:"shop"`
-	Price    string `json:"price"` // like "£9.60"
-	Cheapest bool   `json:"cheapest"`
-	Note     string `json:"note"` // "" if there's nothing to say
-	URL      string `json:"url"`  // "" if there's no link
+	Price    string `json:"price"`    // like "£9.60"
+	Lowest   bool   `json:"lowest"`   // its price is the lowest of two or more
+	Cheapest bool   `json:"cheapest"` // the lowest, and another price is higher
+	Note     string `json:"note"`     // "" if there's nothing to say
+	URL      string `json:"url"`      // "" if there's no link
 	Checked  string `json:"checked"`
 }
 
@@ -44,21 +45,24 @@ func Build(products []product.Product, retailers []product.Retailer) []Product {
 
 // buildProduct returns p as the page shows it. names holds each shop's name by id.
 func buildProduct(p product.Product, names map[string]string) Product {
-	lowest, count := lowestPrice(p.Offers)
+	offers := p.Offers
+	lowest, count := lowestPrice(offers)
 	canCompare := count >= 2
+	differ := canCompare && hasHigherPrice(offers, *lowest)
 
 	built := Product{Name: p.Name, Price: priceText(lowest)}
 	if !canCompare {
 		built.Note = "No price comparison available"
 	}
 
-	for _, o := range p.Offers {
-		isLowest := hasOwnPrice(o) && *o.PricePence == *lowest
+	for _, o := range offers {
+		isLowest := canCompare && hasOwnPrice(o) && *o.PricePence == *lowest
 
 		offer := Offer{
 			Shop:     names[o.Retailer],
 			Price:    priceText(o.PricePence),
-			Cheapest: canCompare && isLowest,
+			Lowest:   isLowest,
+			Cheapest: isLowest && differ,
 			Note:     note(o),
 			URL:      o.URL,
 			Checked:  o.Checked,
@@ -90,6 +94,18 @@ func lowestPrice(offers []product.Offer) (*int, int) {
 	}
 
 	return lowest, count
+}
+
+// hasHigherPrice reports whether any offer has its own price above lowest, so
+// that the lowest is really cheaper.
+func hasHigherPrice(offers []product.Offer, lowest int) bool {
+	for _, o := range offers {
+		if hasOwnPrice(o) && *o.PricePence > lowest {
+			return true
+		}
+	}
+
+	return false
 }
 
 // hasOwnPrice reports whether o has a price for the product itself, not for an

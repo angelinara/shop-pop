@@ -100,7 +100,9 @@ const categories = [...new Set(products.map(categoryOf))].sort();
                         <span>Checked {offer.checked}</span>
                       </p>
                     </div>
-                    <span class="price">{offer.price}</span>
+                    <span class:list={["price", { lowest: offer.lowest }]}>
+                      {offer.price}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -529,5 +531,13 @@ const categories = [...new Set(products.map(categoryOf))].sort();
     flex-shrink: 0;
     font-weight: 600;
     font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .price.lowest {
+    align-self: flex-start;
+    padding: 0.125rem 0.625rem;
+    border-radius: 1rem;
+    background: var(--pink);
+    font-size: 0.8125rem;
   }
 </style>
