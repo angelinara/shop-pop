@@ -3,15 +3,21 @@
 package site
 
 import (
+	"strings"
+
 	"github.com/angelinara/shop-pop/internal/product"
 )
 
 // Product is one product on the page.
 type Product struct {
-	Name   string  `json:"name"`
-	Price  string  `json:"price"` // its lowest price, like "£9.60"
-	Note   string  `json:"note"`  // "" if its prices can be compared
-	Offers []Offer `json:"offers"`
+	Name     string  `json:"name"`
+	Start    string  `json:"start"` // the name up to its highlight, or the whole name
+	Bold     string  `json:"bold"`  // the highlight, shown in bold, or ""
+	End      string  `json:"end"`   // the name after its highlight
+	Category string  `json:"category"`
+	Price    string  `json:"price"` // its lowest price, like "£9.60"
+	Note     string  `json:"note"`  // "" if its prices can be compared
+	Offers   []Offer `json:"offers"`
 }
 
 // Offer is one shop's listing on the page.
@@ -50,7 +56,16 @@ func buildProduct(p product.Product, names map[string]string) Product {
 	canCompare := count >= 2
 	differ := canCompare && hasHigherPrice(offers, *lowest)
 
-	built := Product{Name: p.Name, Price: priceText(lowest)}
+	start, bold, end := splitName(p.Name, p.Highlight)
+
+	built := Product{
+		Name:     p.Name,
+		Start:    start,
+		Bold:     bold,
+		End:      end,
+		Category: p.Category,
+		Price:    priceText(lowest),
+	}
 	if !canCompare {
 		built.Note = "No price comparison available"
 	}
@@ -72,6 +87,18 @@ func buildProduct(p product.Product, names map[string]string) Product {
 	}
 
 	return built
+}
+
+// splitName returns name in three parts: the text before highlight, highlight
+// itself, and the text after it. With no highlight, all of name is the first part.
+func splitName(name, highlight string) (string, string, string) {
+	if highlight == "" {
+		return name, "", ""
+	}
+
+	start, end, _ := strings.Cut(name, highlight)
+
+	return start, highlight, end
 }
 
 // lowestPrice returns the lowest price in pence, or nil if there's none, and how

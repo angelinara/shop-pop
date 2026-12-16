@@ -73,11 +73,28 @@ func whitelist(t *testing.T, srv *httptest.Server) string {
 	return path
 }
 
+// categoryList writes a list of categories for the tests, and returns its path.
+func categoryList(t *testing.T) string {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), "categories.json")
+	require.NoError(t, os.WriteFile(path, []byte(`["Skincare", "Tech"]`), 0o600))
+
+	return path
+}
+
 // testEnv returns an env that talks to srv and writes into stdout and stderr.
 func testEnv(t *testing.T, srv *httptest.Server, stdout, stderr *bytes.Buffer) env {
 	t.Helper()
 
-	return env{stdout: stdout, stderr: stderr, client: srv.Client(), retailers: whitelist(t, srv), today: "2026-12-10"}
+	return env{
+		stdout:     stdout,
+		stderr:     stderr,
+		client:     srv.Client(),
+		retailers:  whitelist(t, srv),
+		categories: categoryList(t),
+		today:      "2026-12-10",
+	}
 }
 
 // TestFetch checks that fetch prints the page's product as JSON, with an offer
@@ -281,12 +298,12 @@ func readProduct(t *testing.T, path string) string {
 
 // The product saved first, then the changes made to it.
 const (
-	first = `{"name":"Cicaplast Baume B5","foundAt":"boots","offers":[
+	first = `{"name":"Cicaplast Baume B5","category":"Skincare","foundAt":"boots","offers":[
 		{"retailer":"boots","source":"screenshot","pricePence":1100,"checked":"2026-12-01"},
 		{"retailer":"shop","source":"fetched","url":"https://shop.test/p/1","pricePence":1200,"checked":"2026-12-01"}]}`
-	cheaper = `{"name":"Cicaplast Baume B5","foundAt":"boots","offers":[
+	cheaper = `{"name":"Cicaplast Baume B5","category":"Skincare","foundAt":"boots","offers":[
 		{"retailer":"boots","source":"screenshot","pricePence":960,"checked":"2026-12-08"}]}`
-	recheck = `{"name":"Cicaplast Baume B5","foundAt":"boots","offers":[
+	recheck = `{"name":"Cicaplast Baume B5","category":"Skincare","foundAt":"boots","offers":[
 		{"retailer":"boots","source":"screenshot","pricePence":1100,"checked":"2026-12-08"}]}`
 )
 
@@ -349,7 +366,7 @@ func TestAddUpdate(t *testing.T) {
 			assert.JSONEq(t, `{"file":"`+path+`","commit":"`+tt.commit+`"}`, stdout.String())
 
 			// Boots is replaced and the shop's offer stays.
-			want := `{"name":"Cicaplast Baume B5","foundAt":"boots","offers":[` + tt.boots + `,
+			want := `{"name":"Cicaplast Baume B5","category":"Skincare","foundAt":"boots","offers":[` + tt.boots + `,
 				{"retailer":"shop","source":"fetched","url":"https://shop.test/p/1","pricePence":1200,"checked":"2026-12-01"}]}`
 			assert.JSONEq(t, want, readProduct(t, path))
 		})
@@ -361,13 +378,37 @@ func TestAddUpdate(t *testing.T) {
 func TestAddFails(t *testing.T) {
 	tests := []struct {
 		name  string
-		input string
 		want  string
+		input string
 	}{
-		{"not JSON", `cicaplast`, "shop-pop: add: read product: invalid character 'c' looking for beginning of value"},
-		{"unknown field", `{"title":"Cicaplast"}`, `shop-pop: add: read product: json: unknown field "title"`},
-		{"shop off the whitelist", `{"name":"Cicaplast","foundAt":"boots","offers":[{"retailer":"superdrug","source":"screenshot","checked":"2026-12-08"}]}`, "shop-pop: add: offer 1 (superdrug): retailer is not on the whitelist"},
-		{"name with no letters", `{"name":"%%%","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot","checked":"2026-12-08"}]}`, `shop-pop: add: name "%%%" has no letters or digits for a file name`},
+		{
+			name:  "not JSON",
+			want:  "shop-pop: add: read product: invalid character 'c' looking for beginning of value",
+			input: `cicaplast`,
+		},
+		{
+			name:  "unknown field",
+			want:  `shop-pop: add: read product: json: unknown field "title"`,
+			input: `{"title":"Cicaplast"}`,
+		},
+		{
+			name: "shop off the whitelist",
+			want: "shop-pop: add: offer 1 (superdrug): retailer is not on the whitelist",
+			input: `{"name":"Cicaplast","category":"Skincare","foundAt":"boots","offers":[
+				{"retailer":"superdrug","source":"screenshot","checked":"2026-12-08"}]}`,
+		},
+		{
+			name: "category off the list",
+			want: `shop-pop: add: category "Lips" is not on the list`,
+			input: `{"name":"Cicaplast","category":"Lips","foundAt":"boots","offers":[
+				{"retailer":"boots","source":"screenshot","checked":"2026-12-08"}]}`,
+		},
+		{
+			name: "name with no letters",
+			want: `shop-pop: add: name "%%%" has no letters or digits for a file name`,
+			input: `{"name":"%%%","category":"Skincare","foundAt":"boots","offers":[
+				{"retailer":"boots","source":"screenshot","checked":"2026-12-08"}]}`,
+		},
 	}
 
 	for _, tt := range tests {
@@ -397,14 +438,14 @@ func TestAddFails(t *testing.T) {
 func TestAddFillsDate(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 
-	input := `{"name":"Cicaplast","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot"}]}`
+	input := `{"name":"Cicaplast","category":"Skincare","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot"}]}`
 	e := addEnv(t, input, &stdout, &stderr)
 
 	code := run(t.Context(), []string{"add"}, e)
 	require.Equal(t, 0, code, stderr.String())
 
 	// The offer is saved with the env's date.
-	want := `{"name":"Cicaplast","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot","checked":"2026-12-10"}]}`
+	want := `{"name":"Cicaplast","category":"Skincare","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot","checked":"2026-12-10"}]}`
 	assert.JSONEq(t, want, readProduct(t, filepath.Join(e.products, "cicaplast.json")))
 }
 
@@ -413,7 +454,7 @@ func TestAddFillsDate(t *testing.T) {
 func TestAddAlternative(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 
-	input := `{"name":"Kindle 2024","foundAt":"boots","offers":[
+	input := `{"name":"Kindle 2024","category":"Skincare","foundAt":"boots","offers":[
 		{"retailer":"boots","source":"screenshot","pricePence":8499,"checked":"2026-12-10"},
 		{"retailer":"shop","source":"fetched","url":"https://shop.test/p/1","pricePence":13499,"differs":"2026 model, Graphite","checked":"2026-12-10"}
 	]}`
@@ -442,6 +483,9 @@ func TestExport(t *testing.T) {
 
 	// The shop has its name, and the price is in pounds.
 	assert.Contains(t, stdout.String(), `"name": "Cicaplast Baume B5"`)
+
+	// The product's category is printed for the page's tags.
+	assert.Contains(t, stdout.String(), `"category": "Skincare"`)
 	assert.Contains(t, stdout.String(), `"shop": "Boots"`)
 	assert.Contains(t, stdout.String(), `"price": "£11.00"`)
 }
@@ -451,11 +495,25 @@ func TestExport(t *testing.T) {
 func TestExportFails(t *testing.T) {
 	tests := []struct {
 		name string
-		file string
 		want string
+		file string
 	}{
-		{"unknown field", `{"title":"Balm"}`, `unknown field "title"`},
-		{"shop off the whitelist", `{"name":"Balm","foundAt":"superdrug","offers":[]}`, `foundAt "superdrug" is not on the whitelist`},
+		{
+			name: "unknown field",
+			want: `unknown field "title"`,
+			file: `{"title":"Balm"}`,
+		},
+		{
+			name: "shop off the whitelist",
+			want: `foundAt "superdrug" is not on the whitelist`,
+			file: `{"name":"Balm","category":"Skincare","foundAt":"superdrug","offers":[]}`,
+		},
+		{
+			name: "no category",
+			want: "category is empty",
+			file: `{"name":"Balm","foundAt":"boots","offers":[
+				{"retailer":"boots","source":"screenshot","checked":"2026-12-08"}]}`,
+		},
 	}
 
 	for _, tt := range tests {

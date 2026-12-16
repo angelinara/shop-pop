@@ -257,7 +257,7 @@ own.
   styling are easier in Astro.
 
 **12. Each product has one category, from a fixed list.**
-With hundreds of products, I'll often want to browse a type, such as Lips, rather than
+With hundreds of products, I'll often want to browse a type, such as Makeup, rather than
 search by name. `data/categories.json` lists the categories, like the whitelist does
 for shops, so one category never ends up spelt two ways. The skill suggests one and I
 confirm it. To use a new category, I add it to the list first.

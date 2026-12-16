@@ -37,24 +37,26 @@ var errUsage = errors.New("usage")
 
 // env is what the commands read from and write to, so tests can swap it.
 type env struct {
-	stdin     io.Reader
-	stdout    io.Writer
-	stderr    io.Writer
-	client    *http.Client
-	retailers string // path to the whitelist
-	products  string // folder of product files
-	today     string // the date add gives an offer with no checked date
+	stdin      io.Reader
+	stdout     io.Writer
+	stderr     io.Writer
+	client     *http.Client
+	retailers  string // path to the whitelist
+	categories string // path to the list of categories
+	products   string // folder of product files
+	today      string // the date add gives an offer with no checked date
 }
 
 func main() {
 	e := env{
-		stdin:     os.Stdin,
-		stdout:    os.Stdout,
-		stderr:    os.Stderr,
-		client:    http.DefaultClient,
-		retailers: "data/retailers.json",
-		products:  "data/products",
-		today:     time.Now().Format(time.DateOnly),
+		stdin:      os.Stdin,
+		stdout:     os.Stdout,
+		stderr:     os.Stderr,
+		client:     http.DefaultClient,
+		retailers:  "data/retailers.json",
+		categories: "data/categories.json",
+		products:   "data/products",
+		today:      time.Now().Format(time.DateOnly),
 	}
 
 	os.Exit(run(context.Background(), os.Args[1:], e))
@@ -210,7 +212,12 @@ func runAdd(e env) error {
 		return fmt.Errorf("add: %w", err)
 	}
 
-	err = p.Check(retailers)
+	categories, err := product.LoadCategories(e.categories)
+	if err != nil {
+		return fmt.Errorf("add: %w", err)
+	}
+
+	err = p.Check(retailers, categories)
 	if err != nil {
 		return fmt.Errorf("add: %w", err)
 	}
@@ -259,7 +266,12 @@ func runExport(e env) error {
 		return fmt.Errorf("export: %w", err)
 	}
 
-	products, err := product.LoadAll(e.products, retailers)
+	categories, err := product.LoadCategories(e.categories)
+	if err != nil {
+		return fmt.Errorf("export: %w", err)
+	}
+
+	products, err := product.LoadAll(e.products, retailers, categories)
 	if err != nil {
 		return fmt.Errorf("export: %w", err)
 	}
