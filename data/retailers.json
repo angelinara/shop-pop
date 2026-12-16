@@ -72,5 +72,10 @@
     "name": "Accessorize",
     "domain": "www.accessorize.com",
     "search": "https://www.accessorize.com/uk/search?q={query}"
+  },
+  {
+    "id": "marksandspencer",
+    "name": "M&S",
+    "domain": "www.marksandspencer.com"
   }
 ]
