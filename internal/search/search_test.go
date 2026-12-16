@@ -96,8 +96,16 @@ func TestLinksSavedPagesStayOnShop(t *testing.T) {
 		search string
 		domain string
 	}{
-		{"asos-search.html", "https://www.asos.com/search/?q=cicaplast+baume+b5", "www.asos.com"},
-		{"johnlewis-search.html", "https://www.johnlewis.com/search?search-term=cicaplast+baume+b5", "www.johnlewis.com"},
+		{
+			page:   "asos-search.html",
+			search: "https://www.asos.com/search/?q=cicaplast+baume+b5",
+			domain: "www.asos.com",
+		},
+		{
+			page:   "johnlewis-search.html",
+			search: "https://www.johnlewis.com/search?search-term=cicaplast+baume+b5",
+			domain: "www.johnlewis.com",
+		},
 	}
 
 	for _, tt := range tests {

@@ -89,7 +89,10 @@ func TestFetch(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 
 	// Same as typing: shop-pop fetch <server>/p/1
-	code := run(t.Context(), []string{"fetch", srv.URL + "/p/1"}, testEnv(t, srv, &stdout, &stderr))
+	args := []string{"fetch", srv.URL + "/p/1"}
+	e := testEnv(t, srv, &stdout, &stderr)
+	context := t.Context()
+	code := run(context, args, e)
 	require.Equal(t, 0, code, stderr.String()) // on failure, show the error
 	assert.Empty(t, stderr.String())
 
@@ -112,16 +115,31 @@ func TestFetchFails(t *testing.T) {
 		url  string
 		want string
 	}{
-		{"shop blocks us", srv.URL + "/blocked", "get " + srv.URL + "/blocked: status 403"},
-		{"shop off the whitelist", "https://www.superdrug.com/p/1", `"www.superdrug.com" is not a shop on the whitelist`},
-		{"not a url", "https://%", `parse "https://%": invalid URL escape "%"`},
+		{
+			name: "shop blocks us",
+			url:  srv.URL + "/blocked",
+			want: "get " + srv.URL + "/blocked: status 403",
+		},
+		{
+			name: "shop off the whitelist",
+			url:  "https://www.superdrug.com/p/1",
+			want: `"www.superdrug.com" is not a shop on the whitelist`,
+		},
+		{
+			name: "not a url",
+			url:  "https://%",
+			want: `parse "https://%": invalid URL escape "%"`,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 
-			code := run(t.Context(), []string{"fetch", tt.url}, testEnv(t, srv, &stdout, &stderr))
+			context := t.Context()
+			args := []string{"fetch", tt.url}
+			e := testEnv(t, srv, &stdout, &stderr)
+			code := run(context, args, e)
 
 			// Exit code 1 means it failed.
 			assert.Equal(t, 1, code)
@@ -130,7 +148,9 @@ func TestFetchFails(t *testing.T) {
 			assert.Empty(t, stdout.String())
 
 			// The error is printed.
-			assert.Equal(t, "shop-pop: fetch: "+tt.want+"\n", stderr.String())
+			expected := "shop-pop: fetch: " + tt.want + "\n"
+			actual := stderr.String()
+			assert.Equal(t, expected, actual)
 		})
 	}
 }
@@ -195,7 +215,9 @@ func TestSearchMissingWhitelist(t *testing.T) {
 	code := run(t.Context(), []string{"search", "balm"}, e)
 
 	assert.Equal(t, 1, code)
-	assert.Equal(t, "shop-pop: search: read retailers: open "+path+": no such file or directory\n", stderr.String())
+	expected := "shop-pop: search: read retailers: open " + path + ": no such file or directory\n"
+	actual := stderr.String()
+	assert.Equal(t, expected, actual)
 }
 
 // TestUsage checks that a missing, unknown or incomplete command prints the
