@@ -1,0 +1,38 @@
+{
+  "name": "Hourglass Vanish Airbrush Concealer Travel Size 1.3ml 5 Sepia",
+  "highlight": "Concealer",
+  "category": "Makeup",
+  "ean": "850014440107",
+  "foundAt": "cultbeauty",
+  "offers": [
+    {
+      "retailer": "cultbeauty",
+      "source": "fetched",
+      "url": "https://www.cultbeauty.co.uk/p/hourglass-vanish-airbrush-concealer-travel-size-1.3ml-various-shades/12908402/?variation=12908411",
+      "pricePence": 1900,
+      "checked": "2026-12-16"
+    },
+    {
+      "retailer": "johnlewis",
+      "source": "fetched",
+      "url": "https://www.johnlewis.com/hourglass-vanish-airbrush-concealer-travel-size/sepia/p5295864",
+      "pricePence": 1900,
+      "checked": "2026-12-16"
+    },
+    {
+      "retailer": "spacenk",
+      "source": "fetched",
+      "url": "https://www.spacenk.com/uk/makeup/complexion/concealer/vanish-airbrush-concealer-travel-size-UK200028736.html",
+      "pricePence": 1900,
+      "checked": "2026-12-16"
+    },
+    {
+      "retailer": "selfridges",
+      "source": "fetched",
+      "url": "https://www.selfridges.com/GB/en/product/hourglass-vanish-airbrush-travel-concealer-11ml_R03775490/",
+      "pricePence": 1900,
+      "differs": "1.1ml",
+      "checked": "2026-12-16"
+    }
+  ]
+}
