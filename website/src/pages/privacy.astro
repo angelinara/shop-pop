@@ -1,0 +1,82 @@
+---
+import { siteName } from "../lib/site";
+
+const githubPrivacy =
+  "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement";
+---
+
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy · {siteName}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <a class="back" href="../">
+      ← {siteName}
+    </a>
+
+    <main>
+      <h1>Privacy</h1>
+      <p>{siteName} has no accounts, analytics or cookies.</p>
+      <p>
+        Your choice of picture, the café table or the windowsill, is stored only
+        in your browser.
+      </p>
+      <p>
+        The site is hosted by <a href={githubPrivacy}>GitHub Pages</a>, which
+        receives your IP address. A link to a shop opens that shop's own site,
+        where its privacy policy applies.
+      </p>
+    </main>
+  </body>
+</html>
+
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #5a4334;
+    --soft-ink: #7f6654;
+    --wall: #f6ecdf;
+    --serif: Cochin, Baskerville, "Libre Baskerville", "Times New Roman", serif;
+  }
+
+  html {
+    background: var(--wall);
+  }
+
+  body {
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 4rem;
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+
+  a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+
+  .back {
+    color: var(--soft-ink);
+    font-size: 0.9375rem;
+    text-decoration: none;
+  }
+
+  .back:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+
+  h1 {
+    margin: 1.5rem 0 1rem;
+    font-size: 2.75rem;
+    font-style: italic;
+    font-weight: 400;
+    line-height: 1.1;
+  }
+</style>
