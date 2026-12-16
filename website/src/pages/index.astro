@@ -130,6 +130,17 @@ const categories = [...new Set(products.map(categoryOf))].sort();
         </button>
       </div>
     </main>
+
+    <footer>
+      <a href="privacy/">Privacy</a>
+      <a
+        href="https://github.com/angelinara/shop-pop"
+        target="_blank"
+        rel="noopener"
+      >
+        GitHub
+      </a>
+    </footer>
   </body>
 </html>
 
@@ -459,6 +470,25 @@ const categories = [...new Set(products.map(categoryOf))].sort();
 
   .foot .label {
     margin: 0;
+  }
+
+  /* Small quiet links at the very bottom. */
+  footer {
+    display: flex;
+    justify-content: center;
+    gap: 1.25rem;
+    margin-top: 2.5rem;
+    font-size: 0.8125rem;
+  }
+
+  footer a {
+    color: var(--soft-ink);
+    text-decoration: none;
+  }
+
+  footer a:hover {
+    color: var(--ink);
+    text-decoration: underline;
   }
 
   [popover] {
