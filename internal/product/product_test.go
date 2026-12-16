@@ -334,10 +334,29 @@ func TestCommitMessage(t *testing.T) {
 		p     Product
 		want  string
 	}{
-		{"new product", nil, saved, "data: add cicaplast"},
-		{"price changes", &saved, cheaper, "data: update cicaplast\n\nlookfantastic 11.00 -> 9.60\nasos none -> 11.00"},
-		{"only dates moved", &saved, rechecked, "data: recheck cicaplast"},
-		{"barcode added", &saved, withEAN, "data: update cicaplast"},
+		{
+			name: "new product",
+			p:    saved,
+			want: "data: add cicaplast",
+		},
+		{
+			name:  "price changes",
+			saved: &saved,
+			p:     cheaper,
+			want:  "data: update cicaplast\n\nlookfantastic 11.00 -> 9.60\nasos none -> 11.00",
+		},
+		{
+			name:  "only dates moved",
+			saved: &saved,
+			p:     rechecked,
+			want:  "data: recheck cicaplast",
+		},
+		{
+			name:  "barcode added",
+			saved: &saved,
+			p:     withEAN,
+			want:  "data: update cicaplast",
+		},
 	}
 
 	for _, tt := range tests {

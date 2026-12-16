@@ -114,14 +114,58 @@ func TestCheapest(t *testing.T) {
 		cheapest []bool // whether each offer is marked cheapest
 		note     string
 	}{
-		{"second is cheaper", []product.Offer{fetched("a", 1100), fetched("b", 960)}, []bool{false, true}, []bool{false, true}, ""},
-		{"tie below a higher price", []product.Offer{fetched("a", 960), fetched("b", 960), fetched("c", 1100)}, []bool{true, true, false}, []bool{true, true, false}, ""},
-		{"all the same", []product.Offer{fetched("a", 960), fetched("b", 960)}, []bool{true, true}, []bool{false, false}, ""},
-		{"same with a pricier alternative", []product.Offer{fetched("a", 960), fetched("b", 960), alternative("c", 1100)}, []bool{true, true, false}, []bool{false, false, false}, ""},
-		{"one offer", []product.Offer{fetched("a", 960)}, []bool{false}, []bool{false}, noComparison},
-		{"one price", []product.Offer{fetched("a", 960), fetched("b", 0)}, []bool{false, false}, []bool{false, false}, noComparison},
-		{"one price and an alternative", []product.Offer{fetched("a", 960), alternative("b", 500)}, []bool{false, false}, []bool{false, false}, noComparison},
-		{"no prices", []product.Offer{fetched("a", 0), fetched("b", 0)}, []bool{false, false}, []bool{false, false}, noComparison},
+		{
+			name:     "second is cheaper",
+			offers:   []product.Offer{fetched("a", 1100), fetched("b", 960)},
+			lowest:   []bool{false, true},
+			cheapest: []bool{false, true},
+		},
+		{
+			name:     "tie below a higher price",
+			offers:   []product.Offer{fetched("a", 960), fetched("b", 960), fetched("c", 1100)},
+			lowest:   []bool{true, true, false},
+			cheapest: []bool{true, true, false},
+		},
+		{
+			name:     "all the same",
+			offers:   []product.Offer{fetched("a", 960), fetched("b", 960)},
+			lowest:   []bool{true, true},
+			cheapest: []bool{false, false},
+		},
+		{
+			name:     "same with a pricier alternative",
+			offers:   []product.Offer{fetched("a", 960), fetched("b", 960), alternative("c", 1100)},
+			lowest:   []bool{true, true, false},
+			cheapest: []bool{false, false, false},
+		},
+		{
+			name:     "one offer",
+			offers:   []product.Offer{fetched("a", 960)},
+			lowest:   []bool{false},
+			cheapest: []bool{false},
+			note:     noComparison,
+		},
+		{
+			name:     "one price",
+			offers:   []product.Offer{fetched("a", 960), fetched("b", 0)},
+			lowest:   []bool{false, false},
+			cheapest: []bool{false, false},
+			note:     noComparison,
+		},
+		{
+			name:     "one price and an alternative",
+			offers:   []product.Offer{fetched("a", 960), alternative("b", 500)},
+			lowest:   []bool{false, false},
+			cheapest: []bool{false, false},
+			note:     noComparison,
+		},
+		{
+			name:     "no prices",
+			offers:   []product.Offer{fetched("a", 0), fetched("b", 0)},
+			lowest:   []bool{false, false},
+			cheapest: []bool{false, false},
+			note:     noComparison,
+		},
 	}
 
 	for _, tt := range tests {

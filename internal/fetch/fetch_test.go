@@ -51,34 +51,76 @@ func TestExtractSavedPages(t *testing.T) {
 		url  string
 		want []Listing
 	}{
-		{"asos has no price", "asos", "asos-product.html", asos, []Listing{
-			{Name: "Dr. Jart+ Cicapair Gentle Foam Cleanser 150ml", Offer: offer("asos", asos, 0)},
-		}},
-		{"john lewis has the barcode in its offer", "johnlewis", "johnlewis-product.html", johnLewis, []Listing{
-			{
-				Name:  "Medik8 Hydr8 B5 Intense Hyaluronic Acid with NMF Replenish & Boost Serum, 30ml",
-				EAN:   "818625023836",
-				Offer: offer("johnlewis", johnLewis, 6000),
+		{
+			name: "asos has no price",
+			shop: "asos",
+			page: "asos-product.html",
+			url:  asos,
+			want: []Listing{
+				{Name: "Dr. Jart+ Cicapair Gentle Foam Cleanser 150ml", Offer: offer("asos", asos, 0)},
 			},
-		}},
-		{"space nk url names the shade", "spacenk", "spacenk-product.html", spaceNK, []Listing{
-			{Name: "LANEIGE Lip Sleeping Mask Watermelon", EAN: "8809803532549", Offer: offer("spacenk", spaceNK, 1050)},
-		}},
-		{"lookfantastic url names the size", "lookfantastic", "lookfantastic-product.html", look + "?variation=13938507", []Listing{
-			{Name: balm, Offer: offer("lookfantastic", look+"?variation=13938507", 1100)},
-		}},
-		{"lookfantastic url without the size", "lookfantastic", "lookfantastic-product.html", look, []Listing{
-			{Name: balm, Offer: offer("lookfantastic", look+"?variation=13938508", 1639)},
-			{Name: balm, Offer: offer("lookfantastic", look+"?variation=13938507", 1100)},
-		}},
-		{"cult beauty url without the size", "cultbeauty", "cultbeauty-product.html", cult, []Listing{
-			{Name: balm, Offer: offer("cultbeauty", cult+"?variation=13938508", 1990)},
-			{Name: balm, Offer: offer("cultbeauty", cult+"?variation=13938507", 1100)},
-		}},
-		{"selfridges sizes have no url", "selfridges", "selfridges-product.html", selfridges, []Listing{
-			{Name: "Hyaluronic Acid 2% + B5 - 30ml", Offer: offer("selfridges", selfridges, 880)},
-			{Name: "Hyaluronic Acid 2% + B5 - 60ml", Offer: offer("selfridges", selfridges, 880)},
-		}},
+		},
+		{
+			name: "john lewis has the barcode in its offer",
+			shop: "johnlewis",
+			page: "johnlewis-product.html",
+			url:  johnLewis,
+			want: []Listing{
+				{
+					Name:  "Medik8 Hydr8 B5 Intense Hyaluronic Acid with NMF Replenish & Boost Serum, 30ml",
+					EAN:   "818625023836",
+					Offer: offer("johnlewis", johnLewis, 6000),
+				},
+			},
+		},
+		{
+			name: "space nk url names the shade",
+			shop: "spacenk",
+			page: "spacenk-product.html",
+			url:  spaceNK,
+			want: []Listing{
+				{Name: "LANEIGE Lip Sleeping Mask Watermelon", EAN: "8809803532549", Offer: offer("spacenk", spaceNK, 1050)},
+			},
+		},
+		{
+			name: "lookfantastic url names the size",
+			shop: "lookfantastic",
+			page: "lookfantastic-product.html",
+			url:  look + "?variation=13938507",
+			want: []Listing{
+				{Name: balm, Offer: offer("lookfantastic", look+"?variation=13938507", 1100)},
+			},
+		},
+		{
+			name: "lookfantastic url without the size",
+			shop: "lookfantastic",
+			page: "lookfantastic-product.html",
+			url:  look,
+			want: []Listing{
+				{Name: balm, Offer: offer("lookfantastic", look+"?variation=13938508", 1639)},
+				{Name: balm, Offer: offer("lookfantastic", look+"?variation=13938507", 1100)},
+			},
+		},
+		{
+			name: "cult beauty url without the size",
+			shop: "cultbeauty",
+			page: "cultbeauty-product.html",
+			url:  cult,
+			want: []Listing{
+				{Name: balm, Offer: offer("cultbeauty", cult+"?variation=13938508", 1990)},
+				{Name: balm, Offer: offer("cultbeauty", cult+"?variation=13938507", 1100)},
+			},
+		},
+		{
+			name: "selfridges sizes have no url",
+			shop: "selfridges",
+			page: "selfridges-product.html",
+			url:  selfridges,
+			want: []Listing{
+				{Name: "Hyaluronic Acid 2% + B5 - 30ml", Offer: offer("selfridges", selfridges, 880)},
+				{Name: "Hyaluronic Acid 2% + B5 - 60ml", Offer: offer("selfridges", selfridges, 880)},
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -101,16 +143,40 @@ func TestExtractFindsProduct(t *testing.T) {
 		name string
 		page string
 	}{
-		{"inside @graph", `<script type="application/ld+json">{"@graph":[{"@type":"WebPage"},{"@type":"Product","name":"Balm"}]}</script>`},
-		{"in a top-level list", `<script type="application/ld+json">[{"@type":"WebPage"},{"@type":"ProductGroup","name":"Balm"}]</script>`},
-		{"@type is a list", `<script type="application/ld+json">{"@type":["Thing","Product"],"name":"Balm"}</script>`},
-		{"type in capitals with spaces", `<SCRIPT TYPE=" Application/LD+JSON ">{"@type":"Product","name":"Balm"}</SCRIPT>`},
-		{"size without a name", `<script type="application/ld+json">{"@type":"ProductGroup","name":"Balm","hasVariant":{"@type":"Product"}}</script>`},
-		{"size that isn't an object", `<script type="application/ld+json">{"@type":"Product","name":"Balm","hasVariant":["40ml"]}</script>`},
-		{"after invalid json", `<script type="application/ld+json">{not json</script>
-			<script type="application/ld+json">{"@type":"Product","name":"Balm"}</script>`},
-		{"next to a plain script", `<script>{"@type":"Product","name":"Other"}</script>
-			<script type="application/ld+json">{"@type":"Product","name":"Balm"}</script>`},
+		{
+			name: "inside @graph",
+			page: `<script type="application/ld+json">{"@graph":[{"@type":"WebPage"},{"@type":"Product","name":"Balm"}]}</script>`,
+		},
+		{
+			name: "in a top-level list",
+			page: `<script type="application/ld+json">[{"@type":"WebPage"},{"@type":"ProductGroup","name":"Balm"}]</script>`,
+		},
+		{
+			name: "@type is a list",
+			page: `<script type="application/ld+json">{"@type":["Thing","Product"],"name":"Balm"}</script>`,
+		},
+		{
+			name: "type in capitals with spaces",
+			page: `<SCRIPT TYPE=" Application/LD+JSON ">{"@type":"Product","name":"Balm"}</SCRIPT>`,
+		},
+		{
+			name: "size without a name",
+			page: `<script type="application/ld+json">{"@type":"ProductGroup","name":"Balm","hasVariant":{"@type":"Product"}}</script>`,
+		},
+		{
+			name: "size that isn't an object",
+			page: `<script type="application/ld+json">{"@type":"Product","name":"Balm","hasVariant":["40ml"]}</script>`,
+		},
+		{
+			name: "after invalid json",
+			page: `<script type="application/ld+json">{not json</script>
+			<script type="application/ld+json">{"@type":"Product","name":"Balm"}</script>`,
+		},
+		{
+			name: "next to a plain script",
+			page: `<script>{"@type":"Product","name":"Other"}</script>
+			<script type="application/ld+json">{"@type":"Product","name":"Balm"}</script>`,
+		},
 	}
 
 	for _, tt := range tests {
@@ -164,11 +230,26 @@ func TestExtractNoProduct(t *testing.T) {
 		name string
 		page []byte
 	}{
-		{"boots bot wall", readPage(t, "boots-blocked.html")},
-		{"no json-ld", []byte("<html><body>Balm £11</body></html>")},
-		{"json-ld without a product", []byte(`<script type="application/ld+json">{"@type":"BreadcrumbList"}</script>`)},
-		{"product only in a plain script", []byte(`<script>{"@type":"Product"}</script>`)},
-		{"@type list without a product", []byte(`<script type="application/ld+json">{"@type":["Thing","WebPage"]}</script>`)},
+		{
+			name: "boots bot wall",
+			page: readPage(t, "boots-blocked.html"),
+		},
+		{
+			name: "no json-ld",
+			page: []byte("<html><body>Balm £11</body></html>"),
+		},
+		{
+			name: "json-ld without a product",
+			page: []byte(`<script type="application/ld+json">{"@type":"BreadcrumbList"}</script>`),
+		},
+		{
+			name: "product only in a plain script",
+			page: []byte(`<script>{"@type":"Product"}</script>`),
+		},
+		{
+			name: "@type list without a product",
+			page: []byte(`<script type="application/ld+json">{"@type":["Thing","WebPage"]}</script>`),
+		},
 	}
 
 	for _, tt := range tests {
