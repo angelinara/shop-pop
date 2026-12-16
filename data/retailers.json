@@ -66,5 +66,11 @@
     "name": "Papier",
     "domain": "www.papier.com",
     "search": "https://www.papier.com/search/{query}"
+  },
+  {
+    "id": "accessorize",
+    "name": "Accessorize",
+    "domain": "www.accessorize.com",
+    "search": "https://www.accessorize.com/uk/search?q={query}"
   }
 ]
