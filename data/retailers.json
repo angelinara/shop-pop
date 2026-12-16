@@ -77,5 +77,10 @@
     "id": "marksandspencer",
     "name": "M&S",
     "domain": "www.marksandspencer.com"
+  },
+  {
+    "id": "hollandandbarrett",
+    "name": "Holland & Barrett",
+    "domain": "www.hollandandbarrett.com"
   }
 ]
