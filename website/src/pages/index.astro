@@ -1,18 +1,62 @@
 ---
 // Go decides what's shown: `shop-pop export` writes products.json before each build.
 import products from "../../products.json";
+import categories from "../../../data/categories.json";
 import Table from "../components/Table.astro";
 import Windowsill from "../components/Windowsill.astro";
 import { siteName } from "../lib/site";
 
-// Go doesn't print categories yet, so products without one are in Other.
-type Product = (typeof products)[number] & { category?: string };
-
-function categoryOf(product: Product) {
-  return product.category ?? "Other";
+// tagOf returns a category as it's written in the address, like "own-shop-only".
+function tagOf(category: string) {
+  return category.toLowerCase().replaceAll(" ", "-");
 }
 
-const categories = [...new Set(products.map(categoryOf))].sort();
+type Group = { name: string; items: typeof products };
+
+// rankOf puts Makeup first and Food and vitamins last, with the biggest of the
+// rest in between, so the longer rows sit at the top.
+function rankOf(group: Group) {
+  if (group.name === "Makeup") return -Infinity;
+  if (group.name === "Food and vitamins") return Infinity;
+
+  return -group.items.length;
+}
+
+// byRank sorts groups by rankOf, keeping the list's order for a tie.
+function byRank(a: Group, b: Group) {
+  return rankOf(a) - rankOf(b);
+}
+
+// placeAfter moves the group named name to just after the group named after,
+// if both have products.
+function placeAfter(groups: Group[], name: string, after: string) {
+  const moving = groups.find((group) => group.name === name);
+  if (!moving || !groups.some((group) => group.name === after)) return groups;
+
+  const rest = groups.filter((group) => group !== moving);
+  const at = rest.findIndex((group) => group.name === after) + 1;
+
+  return [...rest.slice(0, at), moving, ...rest.slice(at)];
+}
+
+// ranked holds each category that has products, in the order rankOf gives.
+const ranked = categories
+  .map((name) => ({ name, items: products.filter((p) => p.category === name) }))
+  .filter((group) => group.items.length > 0)
+  .sort(byRank);
+
+// groups is ranked with Work kept next to Tech.
+const groups = placeAfter(ranked, "Work", "Tech");
+
+// shops holds every shop with an offer, A to Z, for the Shops menu.
+const offerShops = products.flatMap((p) => p.offers.map((o) => o.shop));
+const shops = [...new Set(offerShops)].sort();
+
+// shopTagsOf returns the shops a product is sold in, as the page's addresses
+// name them, like "shop-john-lewis shop-boots".
+function shopTagsOf(product: (typeof products)[number]) {
+  return product.offers.map((o) => `shop-${tagOf(o.shop)}`).join(" ");
+}
 ---
 
 <html lang="en-GB">
@@ -46,7 +90,13 @@ const categories = [...new Set(products.map(categoryOf))].sort();
       <h1>{siteName}</h1>
     </header>
 
-    <search>
+    <search id="bar">
+      <span class="mini" aria-hidden="true">
+        {siteName}
+      </span>
+      <a class="tag" href="#all">
+        All
+      </a>
       <input
         type="search"
         id="query"
@@ -54,70 +104,121 @@ const categories = [...new Set(products.map(categoryOf))].sort();
         aria-label="Search products"
         autocomplete="off"
       />
-      <nav aria-label="Categories">
-        <a class="tag" href="#all">
-          All
-        </a>
-        {categories.map((name) => (
-          <a class="tag" href={`#${name.toLowerCase()}`}>
-            {name}
-          </a>
-        ))}
+      <nav aria-label="Browse">
+        <details class="pick">
+          <summary class="tag" data-label="Categories">
+            Categories
+          </summary>
+          <div class="menu">
+            {categories.map((name) => (
+              <a class="tag" href={`#${tagOf(name)}`}>
+                {name}
+              </a>
+            ))}
+          </div>
+        </details>
+        <details class="pick">
+          <summary class="tag" data-label="Shops">
+            Shops
+          </summary>
+          <div class="menu">
+            {shops.map((shop) => (
+              <a class="tag" href={`#shop-${tagOf(shop)}`}>
+                {shop}
+              </a>
+            ))}
+          </div>
+        </details>
       </nav>
     </search>
 
     <main>
-      <ul class="tiles">
-        {products.map((product, i) => (
-          <li
-            class="product"
-            data-name={product.name.toLowerCase()}
-            data-category={categoryOf(product).toLowerCase()}
+      <div class="groups" id="groups">
+        {groups.map((group) => (
+          <section
+            class="group"
+            data-name={group.name}
+            aria-labelledby={`group-${tagOf(group.name)}`}
           >
-            <button type="button" class="tile" popovertarget={`product-${i}`}>
-              <span class="name">{product.name}</span>
-              <strong>{product.price}</strong>
-            </button>
-            <section popover id={`product-${i}`} aria-labelledby={`name-${i}`}>
-              <h2 id={`name-${i}`}>{product.name}</h2>
-              {product.note && <p class="quiet">{product.note}</p>}
-              <ul class="offers">
-                {product.offers.map((offer) => (
-                  <li class="offer">
-                    <div>
-                      {offer.url ? (
-                        <a href={offer.url} target="_blank" rel="noopener">
-                          {offer.shop}
-                        </a>
-                      ) : (
-                        offer.shop
-                      )}
-                      {offer.cheapest && (
-                        <strong class="badge">Cheapest</strong>
-                      )}
-                      <p class="quiet notes">
-                        {offer.note && <span>{offer.note}</span>}
-                        <span>Checked {offer.checked}</span>
-                      </p>
-                    </div>
-                    <span class:list={["price", { lowest: offer.lowest }]}>
-                      {offer.price}
-                    </span>
+            <ul class="tiles">
+              {group.items.map((product) => {
+                const i = products.indexOf(product);
+                return (
+                  <li
+                    class="product"
+                    data-name={product.name.toLowerCase()}
+                    data-category={tagOf(product.category)}
+                    data-shops={shopTagsOf(product)}
+                  >
+                    <button
+                      type="button"
+                      class="tile"
+                      popovertarget={`product-${i}`}
+                    >
+                      <span class="name">
+                        {product.start}
+                        {product.bold && <b>{product.bold}</b>}
+                        {product.end}
+                      </span>
+                      <strong>{product.price}</strong>
+                    </button>
+                    <section
+                      popover
+                      id={`product-${i}`}
+                      aria-labelledby={`name-${i}`}
+                    >
+                      <h2 id={`name-${i}`}>{product.name}</h2>
+                      {product.note && <p class="quiet">{product.note}</p>}
+                      <ul class="offers">
+                        {product.offers.map((offer) => (
+                          <li class="offer">
+                            <div>
+                              {offer.url ? (
+                                <a
+                                  href={offer.url}
+                                  target="_blank"
+                                  rel="noopener"
+                                >
+                                  {offer.shop}
+                                </a>
+                              ) : (
+                                offer.shop
+                              )}
+                              {offer.cheapest && (
+                                <strong class="badge">Cheapest</strong>
+                              )}
+                              <p class="quiet notes">
+                                {offer.note && <span>{offer.note}</span>}
+                                <span>Checked {offer.checked}</span>
+                              </p>
+                            </div>
+                            <span
+                              class:list={["price", { lowest: offer.lowest }]}
+                            >
+                              {offer.price}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      <button
+                        type="button"
+                        class="pill"
+                        popovertarget={`product-${i}`}
+                        popovertargetaction="hide"
+                      >
+                        Close
+                      </button>
+                    </section>
                   </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                class="pill"
-                popovertarget={`product-${i}`}
-                popovertargetaction="hide"
-              >
-                Close
-              </button>
-            </section>
-          </li>
+                );
+              })}
+            </ul>
+            <p class="title" id={`group-${tagOf(group.name)}`}>
+              {group.name}
+            </p>
+          </section>
         ))}
-      </ul>
+      </div>
       <p id="none" class="label" hidden>
         No products match. Try fewer words or another category.
       </p>
@@ -162,29 +263,138 @@ const categories = [...new Set(products.map(categoryOf))].sort();
   const none = find<HTMLElement>("#none");
   const more = find<HTMLButtonElement>("#more");
   const products = document.querySelectorAll<HTMLElement>(".product");
-  const tags = document.querySelectorAll<HTMLAnchorElement>(".tag");
+  const groupList = find<HTMLElement>("#groups");
+  const bar = find<HTMLElement>("#bar");
+  const header = find<HTMLElement>("header");
+  const groups = document.querySelectorAll<HTMLElement>(".group");
+  const tags = document.querySelectorAll<HTMLAnchorElement>("a.tag");
+  const pickers = document.querySelectorAll<HTMLDetailsElement>(".pick");
 
   let limit = step;
 
-  // picked returns the category in the address, like "#lips", or "#all".
+  // picked returns the category or shop in the address, like "#makeup" or
+  // "#shop-boots", or "#all".
   function picked() {
     const known = [...tags].some((tag) => tag.hash === location.hash);
 
     return known ? location.hash : "#all";
   }
 
-  // matches says whether a product has every word searched for, and is in the
-  // category picked.
+  // isShop says whether a shop is picked, not a category.
+  function isShop() {
+    return picked().startsWith("#shop-");
+  }
+
+  // inPicked says whether a product is in the category picked, or sold in the
+  // shop picked.
+  function inPicked(product: HTMLElement) {
+    const tag = picked().slice(1);
+    const shops = (product.dataset.shops ?? "").split(" ");
+
+    if (tag === "all") return true;
+    if (isShop()) return shops.includes(tag);
+
+    return tag === product.dataset.category;
+  }
+
+  // matches says whether a product has every word searched for, and is in what's
+  // picked.
   function matches(product: HTMLElement) {
     const name = product.dataset.name ?? "";
     const words = query.value.toLowerCase().split(/\s+/);
-    const category = picked();
 
     const hasWords = words.every((word) => name.includes(word));
-    const inCategory =
-      category === "#all" || category === `#${product.dataset.category}`;
 
-    return hasWords && inCategory;
+    return hasWords && inPicked(product);
+  }
+
+  // columnCount returns how many loops fit side by side: one when a single
+  // category is picked, as its products then simply wrap across the page.
+  function columnCount(shown: HTMLElement[]) {
+    if (groupList.dataset.all !== "true" || shown.length === 0) return 1;
+
+    const full = groupList.clientWidth;
+    const gap = parseFloat(getComputedStyle(groupList).columnGap) || 0;
+    const loop = shown[0].getBoundingClientRect().width;
+
+    return Math.max(1, Math.floor((full + gap) / (loop + gap)));
+  }
+
+  // shortest returns the column with the least in it so far.
+  function shortest(columns: HTMLElement[]) {
+    let best = columns[0];
+
+    for (const column of columns) {
+      if (column.offsetHeight < best.offsetHeight) best = column;
+    }
+
+    return best;
+  }
+
+  // columnFor returns where group goes: Work goes under Tech, so they stay
+  // together, and any other loop goes in the shortest column.
+  function columnFor(group: HTMLElement, columns: HTMLElement[]) {
+    if (group.hidden) return columns[0];
+
+    const tech = groupList.querySelector<HTMLElement>('[data-name="Tech"]');
+    const techShown = tech && !tech.hidden;
+    const isWork = group.dataset.name === "Work";
+    if (isWork && techShown && tech.parentElement) return tech.parentElement;
+
+    return shortest(columns);
+  }
+
+  // relayout lays the loops out as masonry: equal columns, each loop going in
+  // turn into the shortest one, so Makeup starts top left and Food and vitamins
+  // comes last.
+  function relayout() {
+    const shown = [...groups].filter((group) => !group.hidden);
+    const count = columnCount(shown);
+    const columns: HTMLElement[] = [];
+
+    groupList.replaceChildren();
+
+    for (let i = 0; i < count; i++) {
+      const column = document.createElement("div");
+      column.className = "column";
+      groupList.append(column);
+      columns.push(column);
+    }
+
+    for (const group of groups) {
+      const column = columnFor(group, columns);
+      column.append(group);
+    }
+  }
+
+  // markPicker closes a menu, and names its button after what's picked in it,
+  // like "Makeup", or its label, like "Categories", if nothing is.
+  function markPicker(picker: HTMLDetailsElement) {
+    const button = picker.querySelector<HTMLElement>("summary");
+    if (!button) return;
+
+    const links = [...picker.querySelectorAll<HTMLAnchorElement>("a")];
+    const current = links.find((link) => link.hash === picked());
+
+    button.textContent =
+      current?.textContent?.trim() ?? button.dataset.label ?? "";
+    button.setAttribute("aria-current", String(Boolean(current)));
+    picker.open = false;
+  }
+
+  // markStuck marks the bar stuck once the header has scrolled out of sight.
+  function markStuck(entries: IntersectionObserverEntry[]) {
+    const isGone = entries.every((entry) => !entry.isIntersecting);
+    bar.classList.toggle("stuck", isGone);
+  }
+
+  // closeMenus closes every menu after a click anywhere but its button.
+  function closeMenus(event: MouseEvent) {
+    for (const picker of pickers) {
+      const button = picker.querySelector("summary");
+      const onButton = button?.contains(event.target as Node) ?? false;
+      if (!onButton) picker.open = false;
+    }
   }
 
   function show() {
@@ -202,11 +412,24 @@ const categories = [...new Set(products.map(categoryOf))].sort();
       tag.setAttribute("aria-current", String(isCurrent));
     }
 
+    for (const picker of pickers) {
+      markPicker(picker);
+    }
+
+    // Loops are drawn on All and for a shop, where categories are mixed.
+    groupList.dataset.all = String(picked() === "#all" || isShop());
+
+    // A group's outline goes when none of its products are shown.
+    for (const group of groups) {
+      group.hidden = !group.querySelector(".product:not([hidden])");
+    }
+
     const shown = Math.min(found, limit);
     count.textContent = `Showing ${shown} of ${found}`;
     count.hidden = found === 0;
     none.hidden = found > 0;
     more.hidden = found <= limit;
+    relayout();
   }
 
   function showFromStart() {
@@ -241,6 +464,9 @@ const categories = [...new Set(products.map(categoryOf))].sort();
   query.addEventListener("input", showFromStart);
   more.addEventListener("click", showMore);
   addEventListener("hashchange", showFromStart);
+  addEventListener("resize", relayout);
+  new IntersectionObserver(markStuck).observe(header);
+  addEventListener("click", closeMenus);
 
   show();
 </script>
@@ -304,7 +530,7 @@ const categories = [...new Set(products.map(categoryOf))].sort();
 
   header {
     width: min(40rem, 100%);
-    margin: 0 auto 1.25rem;
+    margin: 0 auto 0.5rem;
     text-align: center;
   }
 
@@ -361,25 +587,49 @@ const categories = [...new Set(products.map(categoryOf))].sort();
   }
 
   h1 {
-    margin: 1rem 0 0;
+    margin: 0.75rem 0 0;
     font-size: 2.75rem;
     font-style: italic;
     font-weight: 400;
     line-height: 1.1;
   }
 
+  /* Search and the buttons share one row, which sticks to the top of the screen
+     once the picture has scrolled away. */
   search {
+    position: sticky;
+    z-index: 2;
+    top: 0;
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1.25rem;
+    gap: 0.5rem 0.75rem;
+    margin: 0 -1rem 1rem;
+    padding: 0.625rem 1rem;
+    background: var(--wall);
+  }
+
+  search.stuck {
+    box-shadow: 0 2px 8px rgb(90 67 52 / 12%);
+  }
+
+  /* The title shows small in the bar only once the big one has gone. */
+  .mini {
+    display: none;
+    font-size: 1.375rem;
+    font-style: italic;
+  }
+
+  search.stuck .mini {
+    display: block;
   }
 
   #query {
     box-sizing: border-box;
-    width: min(30rem, 100%);
-    height: 2.75rem;
+    flex: 1 1 14rem;
+    max-width: 24rem;
+    height: 2.5rem;
     padding: 0 1.25rem;
     border: 1.5px solid var(--line);
     border-radius: 2rem;
@@ -413,15 +663,141 @@ const categories = [...new Set(products.map(categoryOf))].sort();
     background: var(--latte);
   }
 
+  /* Categories and Shops each open a menu under them. */
+  .pick {
+    position: relative;
+  }
+
+  .pick summary {
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .pick summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .pick summary::after {
+    content: " ▾" / "";
+  }
+
+  .menu {
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 0.375rem);
+    left: 50%;
+    translate: -50% 0;
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+    gap: 0.25rem;
+    padding: 0.5rem;
+    border: 1.5px solid var(--line);
+    border-radius: 1rem;
+    background: var(--paper);
+    box-shadow: 0 4px 12px rgb(90 67 52 / 20%);
+  }
+
+  .menu .tag {
+    border-color: transparent;
+    white-space: nowrap;
+  }
+
+  /* The options sit in rows of three, or two on a phone, so they all show at once. */
+  @media (width < 36rem) {
+    .menu {
+      grid-template-columns: repeat(2, max-content);
+    }
+
+    /* Shops is on the right, so its menu opens leftwards to stay on screen. */
+    .pick:last-of-type .menu {
+      right: 0;
+      left: auto;
+      translate: none;
+    }
+  }
+
   .tag[aria-current="true"] {
     border-color: var(--pink);
     background: var(--pink);
   }
 
-  .tiles {
+  /* Each category's products sit together in a thin pink loop, two products
+     wide. The loops stack in equal columns, like a pinboard. */
+  .groups {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  /* The script makes the columns, so they're outside Astro's scoped styles. */
+  .groups :global(.column) {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+
+  .groups[data-all="true"] .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 46%), 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(2, 9.5rem);
+  }
+
+  /* In one category there's one column, and the products wrap across it. */
+  .groups:not([data-all="true"]) :global(.column) {
+    flex: 1;
+  }
+
+  .group {
+    position: relative;
+    padding: 0.625rem 0.625rem 1rem;
+    border: 1.5px solid var(--pink);
+    border-radius: 1.5rem;
+  }
+
+  /* In one category, the loop and its name go: it's clear what's shown. */
+  .groups:not([data-all="true"]) .group {
+    padding: 0;
+    border: 0;
+  }
+
+  .groups:not([data-all="true"]) .title {
+    display: none;
+  }
+
+  /* The category's name sits in the loop's bottom line, the line broken around it. */
+  .title {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    margin: 0;
+    padding: 0 0.625rem;
+    translate: -50% 50%;
+    background: var(--wall);
+    font-size: 0.9375rem;
+    font-style: italic;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .tiles {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  /* Every tile is the same size, so the loops line up. */
+  .product {
+    width: 9.5rem;
+    height: 8.75rem;
+  }
+
+  /* A long name stops after four lines; the pop-up shows all of it. */
+  .name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
   }
 
   .tile {
@@ -433,10 +809,11 @@ const categories = [...new Set(products.map(categoryOf))].sort();
     box-sizing: border-box;
     width: 100%;
     height: 100%;
-    padding: 1rem 0.875rem 0.875rem;
+    padding: 0.75rem 0.625rem 0.625rem;
     border: 0;
     border-radius: 1rem;
     background: var(--paper);
+    font-size: 0.9375rem;
     box-shadow: 0 1px 3px rgb(90 67 52 / 14%);
     line-height: 1.3;
     text-align: center;
@@ -447,8 +824,13 @@ const categories = [...new Set(products.map(categoryOf))].sort();
     box-shadow: 0 4px 12px rgb(90 67 52 / 20%);
   }
 
+  /* The product's highlight, like "Concealer": a little heavier, not loud. */
+  .name b {
+    font-weight: 600;
+  }
+
   .tile strong {
-    font-size: 1.25rem;
+    font-size: 1.125rem;
   }
 
   .foot {

@@ -48,10 +48,12 @@ type Offer struct {
 
 // Product is one file in data/products/.
 type Product struct {
-	Name    string  `json:"name"`
-	EAN     string  `json:"ean,omitempty"`
-	FoundAt string  `json:"foundAt"`
-	Offers  []Offer `json:"offers"`
+	Name      string  `json:"name"`
+	Highlight string  `json:"highlight,omitempty"` // words of the name the page shows in bold, like "Concealer"
+	Category  string  `json:"category"`            // one of data/categories.json
+	EAN       string  `json:"ean,omitempty"`
+	FoundAt   string  `json:"foundAt"`
+	Offers    []Offer `json:"offers"`
 }
 
 // Slug turns a product name into its file name, without .json: lowercase letters
@@ -89,11 +91,17 @@ func FillChecked(offers []Offer, date string) {
 
 // Merge returns the saved product p updated with newer. Each of newer's offers
 // replaces p's offer for that shop, or is added if p has none, and p's other
-// offers stay. The name and foundAt stay as saved, and the EAN is filled in if
-// p has none.
+// offers stay. The name and foundAt stay as saved, the category is newer's so it
+// can be changed, the highlight is newer's if it has one, and the EAN is filled in
+// if p has none.
 func (p Product) Merge(newer Product) Product {
 	merged := p
 	merged.Offers = slices.Clone(p.Offers)
+	merged.Category = newer.Category
+
+	if newer.Highlight != "" {
+		merged.Highlight = newer.Highlight
+	}
 
 	if merged.EAN == "" {
 		merged.EAN = newer.EAN
@@ -198,6 +206,23 @@ func LoadRetailers(path string) ([]Retailer, error) {
 	return retailers, nil
 }
 
+// LoadCategories reads the list of categories a product can have from path.
+func LoadCategories(path string) ([]string, error) {
+	data, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		return nil, fmt.Errorf("read categories: %w", err)
+	}
+
+	var categories []string
+
+	err = json.Unmarshal(data, &categories)
+	if err != nil {
+		return nil, fmt.Errorf("parse categories %s: %w", path, err)
+	}
+
+	return categories, nil
+}
+
 // Load reads the product saved at path. The error is fs.ErrNotExist if there's none.
 func Load(path string) (*Product, error) {
 	data, err := os.ReadFile(filepath.Clean(path))
@@ -219,7 +244,7 @@ func Load(path string) (*Product, error) {
 }
 
 // LoadAll reads and checks every product saved in folder, in file name order.
-func LoadAll(folder string, retailers []Retailer) ([]Product, error) {
+func LoadAll(folder string, retailers []Retailer, categories []string) ([]Product, error) {
 	files, err := os.ReadDir(folder)
 	if err != nil {
 		return nil, fmt.Errorf("read products: %w", err)
@@ -239,7 +264,7 @@ func LoadAll(folder string, retailers []Retailer) ([]Product, error) {
 			return nil, err
 		}
 
-		err = p.Check(retailers)
+		err = p.Check(retailers, categories)
 		if err != nil {
 			return nil, fmt.Errorf("check %s: %w", path, err)
 		}
@@ -251,8 +276,9 @@ func LoadAll(folder string, retailers []Retailer) ([]Product, error) {
 }
 
 // Check returns every problem with p, joined into one error, or nil if p is valid.
-// retailers is the whitelist that a fetched offer's retailer must be on.
-func (p Product) Check(retailers []Retailer) error {
+// retailers is the whitelist that a fetched offer's retailer must be on, and
+// categories is the list p's category must be on.
+func (p Product) Check(retailers []Retailer, categories []string) error {
 	known := make(map[string]Retailer, len(retailers))
 	for _, r := range retailers {
 		known[r.ID] = r
@@ -262,6 +288,16 @@ func (p Product) Check(retailers []Retailer) error {
 
 	if p.Name == "" {
 		errs = append(errs, errors.New("name is empty"))
+	}
+
+	if !strings.Contains(p.Name, p.Highlight) {
+		errs = append(errs, fmt.Errorf("highlight %q is not in the name", p.Highlight))
+	}
+
+	if p.Category == "" {
+		errs = append(errs, errors.New("category is empty"))
+	} else if !slices.Contains(categories, p.Category) {
+		errs = append(errs, fmt.Errorf("category %q is not on the list", p.Category))
 	}
 
 	if p.FoundAt == "" {

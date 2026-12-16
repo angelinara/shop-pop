@@ -16,13 +16,16 @@ var whitelist = []Retailer{
 	{ID: "boots", Name: "Boots", Domain: "www.boots.com"},
 }
 
+var categories = []string{"Lips", "Skincare"}
+
 // validProduct has a screenshot offer, a fetched offer with a price, and a
 // fetched offer with only a link.
 func validProduct() Product {
 	return Product{
-		Name:    "La Roche-Posay Cicaplast Baume B5 40ml",
-		EAN:     "3337875816809",
-		FoundAt: "boots",
+		Name:     "La Roche-Posay Cicaplast Baume B5 40ml",
+		Category: "Skincare",
+		EAN:      "3337875816809",
+		FoundAt:  "boots",
 		Offers: []Offer{
 			{Retailer: "boots", Source: Screenshot, PricePence: new(1100), Checked: "2026-12-01"},
 			{Retailer: "lookfantastic", Source: Fetched, URL: "https://www.lookfantastic.com/p/x/13938507/", PricePence: new(1100), Checked: "2026-12-01"},
@@ -34,11 +37,11 @@ func validProduct() Product {
 // TestCheckValid checks that a product with a screenshot offer, a priced fetched
 // offer and a link-only fetched offer passes.
 func TestCheckValid(t *testing.T) {
-	require.NoError(t, validProduct().Check(whitelist))
+	require.NoError(t, validProduct().Check(whitelist, categories))
 }
 
-// TestCheckProductFails checks each product-level rule: a name, a foundAt on the
-// whitelist, and at least one offer.
+// TestCheckProductFails checks each product-level rule: a name, a category on the
+// list, a foundAt on the whitelist, and at least one offer.
 func TestCheckProductFails(t *testing.T) {
 	offers := validProduct().Offers
 
@@ -47,15 +50,46 @@ func TestCheckProductFails(t *testing.T) {
 		product Product
 		want    string
 	}{
-		{"empty name", Product{FoundAt: "boots", Offers: offers}, "name is empty"},
-		{"empty foundAt", Product{Name: "Balm", Offers: offers}, "foundAt is empty"},
-		{"foundAt off the whitelist", Product{Name: "Balm", FoundAt: "superdrug", Offers: offers}, `foundAt "superdrug" is not on the whitelist`},
-		{"no offers", Product{Name: "Balm", FoundAt: "boots"}, "no offers"},
+		{
+			name:    "empty name",
+			product: Product{Category: "Skincare", FoundAt: "boots", Offers: offers},
+			want:    "name is empty",
+		},
+		{
+			name:    "empty category",
+			product: Product{Name: "Balm", FoundAt: "boots", Offers: offers},
+			want:    "category is empty",
+		},
+		{
+			name:    "category off the list",
+			product: Product{Name: "Balm", Category: "skincare", FoundAt: "boots", Offers: offers},
+			want:    `category "skincare" is not on the list`,
+		},
+		{
+			name:    "empty foundAt",
+			product: Product{Name: "Balm", Category: "Skincare", Offers: offers},
+			want:    "foundAt is empty",
+		},
+		{
+			name:    "foundAt off the whitelist",
+			product: Product{Name: "Balm", Category: "Skincare", FoundAt: "superdrug", Offers: offers},
+			want:    `foundAt "superdrug" is not on the whitelist`,
+		},
+		{
+			name:    "no offers",
+			product: Product{Name: "Balm", Category: "Skincare", FoundAt: "boots"},
+			want:    "no offers",
+		},
+		{
+			name:    "highlight not in the name",
+			product: Product{Name: "Balm", Highlight: "balm", Category: "Skincare", FoundAt: "boots", Offers: offers},
+			want:    `highlight "balm" is not in the name`,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.EqualError(t, tt.product.Check(whitelist), tt.want)
+			require.EqualError(t, tt.product.Check(whitelist, categories), tt.want)
 		})
 	}
 }
@@ -132,9 +166,9 @@ func TestCheckOfferFails(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			p := Product{Name: "Balm", FoundAt: "boots", Offers: []Offer{tt.offer}}
+			p := Product{Name: "Balm", Category: "Skincare", FoundAt: "boots", Offers: []Offer{tt.offer}}
 
-			require.EqualError(t, p.Check(whitelist), tt.want)
+			require.EqualError(t, p.Check(whitelist, categories), tt.want)
 		})
 	}
 }
@@ -143,15 +177,16 @@ func TestCheckOfferFails(t *testing.T) {
 // product.
 func TestCheckTwoOffersForOneRetailer(t *testing.T) {
 	p := Product{
-		Name:    "Balm",
-		FoundAt: "boots",
+		Name:     "Balm",
+		Category: "Skincare",
+		FoundAt:  "boots",
 		Offers: []Offer{
 			{Retailer: "boots", Source: Screenshot, Checked: "2026-12-01"},
 			{Retailer: "boots", Source: Screenshot, Checked: "2026-12-02"},
 		},
 	}
 
-	require.EqualError(t, p.Check(whitelist), "offer 2 (boots): more than one offer for this retailer")
+	require.EqualError(t, p.Check(whitelist, categories), "offer 2 (boots): more than one offer for this retailer")
 }
 
 // TestCheckReportsEveryProblem checks that Check reports all problems together,
@@ -161,7 +196,7 @@ func TestCheckReportsEveryProblem(t *testing.T) {
 	p.Name = ""
 	p.Offers[0].PricePence = new(0)
 
-	require.EqualError(t, p.Check(whitelist), "name is empty\noffer 1 (boots): pricePence 0 is not a positive number of pence")
+	require.EqualError(t, p.Check(whitelist, categories), "name is empty\noffer 1 (boots): pricePence 0 is not a positive number of pence")
 }
 
 // TestOfferWithoutPrice checks that an offer with no price reads as nil and is
@@ -227,6 +262,41 @@ func TestLoadRetailersBadJSON(t *testing.T) {
 	require.EqualError(t, err, "parse retailers "+path+": unexpected end of JSON input")
 }
 
+// TestLoadCategories checks that the list of categories loads in its order.
+func TestLoadCategories(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "categories.json")
+
+	require.NoError(t, os.WriteFile(path, []byte(`["Lips", "Own shop only"]`), 0o600))
+
+	got, err := LoadCategories(path)
+	require.NoError(t, err)
+
+	// Every category is read, as written.
+	assert.Equal(t, []string{"Lips", "Own shop only"}, got)
+}
+
+// TestLoadCategoriesMissingFile checks the error for a list that doesn't exist.
+func TestLoadCategoriesMissingFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "missing.json")
+
+	_, err := LoadCategories(path)
+
+	// The error names the file.
+	require.EqualError(t, err, "read categories: open "+path+": no such file or directory")
+}
+
+// TestLoadCategoriesBadJSON checks the error for a list that isn't valid JSON.
+func TestLoadCategoriesBadJSON(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "categories.json")
+
+	require.NoError(t, os.WriteFile(path, []byte(`["Lips"`), 0o600))
+
+	_, err := LoadCategories(path)
+
+	// The error names the file.
+	require.EqualError(t, err, "parse categories "+path+": unexpected end of JSON input")
+}
+
 // TestSlug checks that a product name becomes a file name of lowercase letters,
 // digits and single hyphens.
 func TestSlug(t *testing.T) {
@@ -249,13 +319,15 @@ func TestSlug(t *testing.T) {
 }
 
 // TestMerge checks that each new offer replaces the saved one for its shop, a new
-// shop's offer is added, and the other shops' offers stay.
+// shop's offer is added, the other shops' offers stay, and the category is the
+// newer one.
 func TestMerge(t *testing.T) {
 	old, now, asos := 1100, 960, 1000
 
 	saved := Product{
-		Name:    "Cicaplast Baume B5",
-		FoundAt: "lookfantastic",
+		Name:     "Cicaplast Baume B5",
+		Category: "Skincare",
+		FoundAt:  "lookfantastic",
 		Offers: []Offer{
 			{Retailer: "lookfantastic", Source: Fetched, URL: "https://lf.test/p", PricePence: &old, Checked: "2026-12-01"},
 			{Retailer: "boots", Source: Screenshot, Checked: "2026-12-01"},
@@ -263,9 +335,10 @@ func TestMerge(t *testing.T) {
 	}
 
 	newer := Product{
-		Name:    "Cicaplast Baume B5",
-		EAN:     "3337875683878",
-		FoundAt: "asos",
+		Name:     "Cicaplast Baume B5",
+		Category: "Body",
+		EAN:      "3337875683878",
+		FoundAt:  "asos",
 		Offers: []Offer{
 			{Retailer: "lookfantastic", Source: Fetched, URL: "https://lf.test/p", PricePence: &now, Checked: "2026-12-08"},
 			{Retailer: "asos", Source: Fetched, URL: "https://asos.test/p", PricePence: &asos, Checked: "2026-12-08"},
@@ -284,6 +357,9 @@ func TestMerge(t *testing.T) {
 	// The missing EAN is filled in.
 	assert.Equal(t, "3337875683878", got.EAN)
 
+	// The newer category replaces the saved one, so it can be changed.
+	assert.Equal(t, "Body", got.Category)
+
 	// The saved product is not changed.
 	assert.Equal(t, &old, saved.Offers[0].PricePence)
 }
@@ -296,6 +372,18 @@ func TestMergeKeepsSavedEAN(t *testing.T) {
 
 	// The saved EAN wins.
 	assert.Equal(t, "111", got.EAN)
+}
+
+// TestMergeHighlight checks that a new highlight replaces the saved one, and an
+// empty one keeps it.
+func TestMergeHighlight(t *testing.T) {
+	saved := Product{Highlight: "Balm"}
+
+	replaced := saved.Merge(Product{Highlight: "Baume"})
+	kept := saved.Merge(Product{})
+
+	assert.Equal(t, "Baume", replaced.Highlight)
+	assert.Equal(t, "Balm", kept.Highlight)
 }
 
 // TestCommitMessage checks the message for a new product, a price change, a
@@ -383,8 +471,8 @@ func TestFillChecked(t *testing.T) {
 func TestLoadAll(t *testing.T) {
 	folder := t.TempDir()
 	files := map[string]string{
-		"b.json":    `{"name":"B","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot","checked":"2026-12-14"}]}`,
-		"a.json":    `{"name":"A","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot","checked":"2026-12-14"}]}`,
+		"b.json":    `{"name":"B","category":"Lips","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot","checked":"2026-12-14"}]}`,
+		"a.json":    `{"name":"A","category":"Lips","foundAt":"boots","offers":[{"retailer":"boots","source":"screenshot","checked":"2026-12-14"}]}`,
 		".DS_Store": "not a product",
 	}
 
@@ -394,7 +482,7 @@ func TestLoadAll(t *testing.T) {
 	}
 
 	retailers := []Retailer{{ID: "boots"}}
-	got, err := LoadAll(folder, retailers)
+	got, err := LoadAll(folder, retailers, categories)
 	require.NoError(t, err)
 
 	// Only the two products are read, A first.
@@ -407,6 +495,6 @@ func TestLoadAll(t *testing.T) {
 func TestLoadAllMissingFolder(t *testing.T) {
 	folder := filepath.Join(t.TempDir(), "missing")
 
-	_, err := LoadAll(folder, nil)
+	_, err := LoadAll(folder, nil, nil)
 	require.EqualError(t, err, "read products: open "+folder+": no such file or directory")
 }

@@ -48,7 +48,7 @@ func TestBuild(t *testing.T) {
 		{ID: "cultbeauty", Name: "Cult Beauty"},
 		{ID: "johnlewis", Name: "John Lewis"},
 	}
-	balm := product.Product{Name: "Balm", Offers: []product.Offer{
+	balm := product.Product{Name: "Balm", Category: "Skincare", Offers: []product.Offer{
 		screenshot("boots", 1100),
 		fetched("asos", 0),
 		fetched("cultbeauty", 960),
@@ -58,13 +58,33 @@ func TestBuild(t *testing.T) {
 	got := Build([]product.Product{balm}, retailers)
 
 	// Cult Beauty is the cheapest, because John Lewis sells a different product.
-	want := []Product{{Name: "Balm", Price: "£9.60", Offers: []Offer{
+	want := []Product{{Name: "Balm", Start: "Balm", Category: "Skincare", Price: "£9.60", Offers: []Offer{
 		{Shop: "Boots", Price: "£11.00", Note: "From your screenshot", Checked: "2026-12-14"},
 		{Shop: "ASOS", Price: "Price not listed", URL: "https://asos.test", Checked: "2026-12-14"},
 		{Shop: "Cult Beauty", Price: "£9.60", Lowest: true, Cheapest: true, URL: "https://cultbeauty.test", Checked: "2026-12-14"},
 		{Shop: "John Lewis", Price: "£5.00", Note: "Alternative: 2026 model", URL: "https://johnlewis.test", Checked: "2026-12-14"},
 	}}}
 	assert.Equal(t, want, got)
+}
+
+// TestSplitName checks the name's parts around its highlight.
+func TestSplitName(t *testing.T) {
+	tests := []struct {
+		name, highlight              string
+		wantStart, wantBold, wantEnd string
+	}{
+		{"Vanish Concealer 5 Sepia", "Concealer", "Vanish ", "Concealer", " 5 Sepia"},
+		{"Daily Diary", "Daily Diary", "", "Daily Diary", ""},
+		{"Balm", "", "Balm", "", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			start, bold, end := splitName(tt.name, tt.highlight)
+
+			assert.Equal(t, []string{tt.wantStart, tt.wantBold, tt.wantEnd}, []string{start, bold, end})
+		})
+	}
 }
 
 // TestLowest checks the price a product is summed up with.

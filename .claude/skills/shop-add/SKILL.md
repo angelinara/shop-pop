@@ -61,6 +61,8 @@ Show each match with how sure you are and why:
 
 ```
 La Roche-Posay Cicaplast Balm B5 40ml, Boots screenshot: £11.00
+Category: Skincare
+Highlight: Balm
 
 1. lookfantastic  £9.60   likely: same name and 40ml
 2. cultbeauty     £11.00  unsure: size not shown
@@ -69,6 +71,15 @@ La Roche-Posay Cicaplast Balm B5 40ml, Boots screenshot: £11.00
 Ask whether to keep each one, reject it, or keep it as an alternative: a similar
 product, like a newer model or another colour. If they reject it, ask for a short
 reason.
+
+Suggest one category from `data/categories.json` for what the product is, even
+when no other shop sells it, and ask the user to confirm it. If the user wants one
+that isn't on the list, they add it to the list first.
+
+Suggest a `highlight` too: the words of the name that say what the product is,
+like `Concealer`, `Lip Kit` or `Daily Diary`, which the page shows in bold. Keep
+it short, and copy it exactly as it's written in the name. The user confirms it
+with the category.
 
 If the user corrects the product, like "it's 30ml", fix the name and check the
 matches again.
@@ -80,7 +91,7 @@ everything that's different, like `"2026 model, Graphite"`:
 
 ```bash
 go run ./cmd/shop-pop add <<'JSON'
-{ "name": "...", "ean": "...", "foundAt": "boots", "offers": [...] }
+{ "name": "...", "highlight": "Balm", "category": "Skincare", "ean": "...", "foundAt": "boots", "offers": [...] }
 JSON
 ```
 
