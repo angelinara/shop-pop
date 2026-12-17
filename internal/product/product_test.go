@@ -11,7 +11,7 @@ import (
 )
 
 var whitelist = []Retailer{
-	{ID: "lookfantastic", Name: "Lookfantastic", Domain: "www.lookfantastic.com", Search: "https://www.lookfantastic.com/search?q={query}"},
+	{ID: "lookfantastic", Name: "Lookfantastic", Domain: "www.lookfantastic.com", Search: "https://www.lookfantastic.com/search?q={query}", OtherDomains: []string{"www.lookfantastic.co.uk"}},
 	{ID: "asos", Name: "ASOS", Domain: "www.asos.com", Search: "https://www.asos.com/search/?q={query}"},
 	{ID: "boots", Name: "Boots", Domain: "www.boots.com"},
 }
@@ -38,6 +38,15 @@ func validProduct() Product {
 // offer and a link-only fetched offer passes.
 func TestCheckValid(t *testing.T) {
 	require.NoError(t, validProduct().Check(whitelist, categories))
+}
+
+// TestCheckOfferOnOtherDomain checks that an offer's url may be on one of its
+// shop's other domains.
+func TestCheckOfferOnOtherDomain(t *testing.T) {
+	p := validProduct()
+	p.Offers[1].URL = "https://www.lookfantastic.co.uk/p/x/13938507/"
+
+	require.NoError(t, p.Check(whitelist, categories))
 }
 
 // TestCheckProductFails checks each product-level rule: a name, a category on the
@@ -141,6 +150,26 @@ func TestCheckOfferFails(t *testing.T) {
 			name:  "fetched without a url",
 			offer: Offer{Retailer: "lookfantastic", Source: Fetched, Checked: "2026-12-01"},
 			want:  "offer 1 (lookfantastic): fetched offer has no url",
+		},
+		{
+			name:  "url on another site",
+			offer: Offer{Retailer: "boots", Source: Screenshot, URL: "https://www.superdrug.com/x", Checked: "2026-12-01"},
+			want:  `offer 1 (boots): url "https://www.superdrug.com/x" is not on https://www.boots.com`,
+		},
+		{
+			name:  "url over http",
+			offer: Offer{Retailer: "boots", Source: Screenshot, URL: "http://www.boots.com/x", Checked: "2026-12-01"},
+			want:  `offer 1 (boots): url "http://www.boots.com/x" is not on https://www.boots.com`,
+		},
+		{
+			name:  "javascript url",
+			offer: Offer{Retailer: "boots", Source: Screenshot, URL: "javascript:alert(1)", Checked: "2026-12-01"},
+			want:  `offer 1 (boots): url "javascript:alert(1)" is not on https://www.boots.com`,
+		},
+		{
+			name:  "url that doesn't parse",
+			offer: Offer{Retailer: "boots", Source: Screenshot, URL: "https://www.boots.com/%zz", Checked: "2026-12-01"},
+			want:  `offer 1 (boots): url "https://www.boots.com/%zz" is not on https://www.boots.com`,
 		},
 		{
 			name:  "zero price",
