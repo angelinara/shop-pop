@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -351,6 +352,10 @@ func checkOffer(i int, o Offer, known map[string]Retailer, seen map[string]bool)
 		errs = append(errs, fmt.Errorf("%s: source %q is not %q or %q", where, o.Source, Fetched, Screenshot))
 	}
 
+	if onList && o.URL != "" && !onDomain(o.URL, r.Domain) {
+		errs = append(errs, fmt.Errorf("%s: url %q is not on https://%s", where, o.URL, r.Domain))
+	}
+
 	if o.PricePence != nil && *o.PricePence <= 0 {
 		errs = append(errs, fmt.Errorf("%s: pricePence %d is not a positive number of pence", where, *o.PricePence))
 	}
@@ -361,4 +366,14 @@ func checkOffer(i int, o Offer, known map[string]Retailer, seen map[string]bool)
 	}
 
 	return errs
+}
+
+// onDomain says whether link is an https address on domain.
+func onDomain(link, domain string) bool {
+	u, err := url.Parse(link)
+	if err != nil {
+		return false
+	}
+
+	return u.Scheme == "https" && u.Host == domain
 }

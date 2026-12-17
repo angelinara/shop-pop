@@ -143,6 +143,26 @@ func TestCheckOfferFails(t *testing.T) {
 			want:  "offer 1 (lookfantastic): fetched offer has no url",
 		},
 		{
+			name:  "url on another site",
+			offer: Offer{Retailer: "boots", Source: Screenshot, URL: "https://www.superdrug.com/x", Checked: "2026-12-01"},
+			want:  `offer 1 (boots): url "https://www.superdrug.com/x" is not on https://www.boots.com`,
+		},
+		{
+			name:  "url over http",
+			offer: Offer{Retailer: "boots", Source: Screenshot, URL: "http://www.boots.com/x", Checked: "2026-12-01"},
+			want:  `offer 1 (boots): url "http://www.boots.com/x" is not on https://www.boots.com`,
+		},
+		{
+			name:  "javascript url",
+			offer: Offer{Retailer: "boots", Source: Screenshot, URL: "javascript:alert(1)", Checked: "2026-12-01"},
+			want:  `offer 1 (boots): url "javascript:alert(1)" is not on https://www.boots.com`,
+		},
+		{
+			name:  "url that doesn't parse",
+			offer: Offer{Retailer: "boots", Source: Screenshot, URL: "https://www.boots.com/%zz", Checked: "2026-12-01"},
+			want:  `offer 1 (boots): url "https://www.boots.com/%zz" is not on https://www.boots.com`,
+		},
+		{
 			name:  "zero price",
 			offer: Offer{Retailer: "boots", Source: Screenshot, PricePence: new(0), Checked: "2026-12-01"},
 			want:  "offer 1 (boots): pricePence 0 is not a positive number of pence",

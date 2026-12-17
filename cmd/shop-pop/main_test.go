@@ -53,16 +53,16 @@ func (s shop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// whitelist writes a whitelist with the fake shop, which is searchable, and Boots,
-// which isn't, and returns its path.
-func whitelist(t *testing.T, srv *httptest.Server) string {
+// whitelist writes a whitelist with the fake shop at base, which is searchable, and
+// Boots, which isn't, and returns its path.
+func whitelist(t *testing.T, base string) string {
 	t.Helper()
 
-	host, err := url.Parse(srv.URL)
+	host, err := url.Parse(base)
 	require.NoError(t, err)
 
 	data, err := json.Marshal([]map[string]string{
-		{"id": "shop", "name": "Shop", "domain": host.Host, "search": srv.URL + "/search?q={query}"},
+		{"id": "shop", "name": "Shop", "domain": host.Host, "search": base + "/search?q={query}"},
 		{"id": "boots", "name": "Boots", "domain": "www.boots.com"},
 	})
 	require.NoError(t, err)
@@ -91,7 +91,7 @@ func testEnv(t *testing.T, srv *httptest.Server, stdout, stderr *bytes.Buffer) e
 		stdout:     stdout,
 		stderr:     stderr,
 		client:     srv.Client(),
-		retailers:  whitelist(t, srv),
+		retailers:  whitelist(t, srv.URL),
 		categories: categoryList(t),
 		today:      "2026-12-10",
 	}
@@ -275,11 +275,13 @@ func TestUsage(t *testing.T) {
 }
 
 // addEnv returns an env for add that reads input and saves into a products folder
-// that doesn't exist yet.
+// that doesn't exist yet. add fetches nothing, so the fake shop is at shop.test,
+// the host of the offers it saves.
 func addEnv(t *testing.T, input string, stdout, stderr *bytes.Buffer) env {
 	t.Helper()
 
 	e := testEnv(t, shopServer(t), stdout, stderr)
+	e.retailers = whitelist(t, "https://shop.test")
 	e.stdin = strings.NewReader(input)
 	e.products = filepath.Join(t.TempDir(), "products")
 
