@@ -360,7 +360,7 @@ func checkOffer(i int, o Offer, known map[string]Retailer, seen map[string]bool)
 		errs = append(errs, fmt.Errorf("%s: source %q is not %q or %q", where, o.Source, Fetched, Screenshot))
 	}
 
-	if onList && o.URL != "" && !onDomain(o.URL, r.Domain) {
+	if onList && o.URL != "" && !onShop(o.URL, r) {
 		errs = append(errs, fmt.Errorf("%s: url %q is not on https://%s", where, o.URL, r.Domain))
 	}
 
@@ -376,12 +376,12 @@ func checkOffer(i int, o Offer, known map[string]Retailer, seen map[string]bool)
 	return errs
 }
 
-// onDomain says whether link is an https address on domain.
-func onDomain(link, domain string) bool {
+// onShop says whether link is an https address on one of r's domains.
+func onShop(link string, r Retailer) bool {
 	u, err := url.Parse(link)
 	if err != nil {
 		return false
 	}
 
-	return u.Scheme == "https" && u.Host == domain
+	return u.Scheme == "https" && r.Owns(u.Host)
 }

@@ -11,7 +11,7 @@ import (
 )
 
 var whitelist = []Retailer{
-	{ID: "lookfantastic", Name: "Lookfantastic", Domain: "www.lookfantastic.com", Search: "https://www.lookfantastic.com/search?q={query}"},
+	{ID: "lookfantastic", Name: "Lookfantastic", Domain: "www.lookfantastic.com", Search: "https://www.lookfantastic.com/search?q={query}", OtherDomains: []string{"www.lookfantastic.co.uk"}},
 	{ID: "asos", Name: "ASOS", Domain: "www.asos.com", Search: "https://www.asos.com/search/?q={query}"},
 	{ID: "boots", Name: "Boots", Domain: "www.boots.com"},
 }
@@ -38,6 +38,15 @@ func validProduct() Product {
 // offer and a link-only fetched offer passes.
 func TestCheckValid(t *testing.T) {
 	require.NoError(t, validProduct().Check(whitelist, categories))
+}
+
+// TestCheckOfferOnOtherDomain checks that an offer's url may be on one of its
+// shop's other domains.
+func TestCheckOfferOnOtherDomain(t *testing.T) {
+	p := validProduct()
+	p.Offers[1].URL = "https://www.lookfantastic.co.uk/p/x/13938507/"
+
+	require.NoError(t, p.Check(whitelist, categories))
 }
 
 // TestCheckProductFails checks each product-level rule: a name, a category on the
