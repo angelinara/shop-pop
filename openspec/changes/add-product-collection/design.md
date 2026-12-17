@@ -103,8 +103,8 @@ URL points to:
 - A price is left out when it isn't in pounds, or when one size has several offers.
 - The size is the one whose `offers.url` or `url` is the page's URL. When it can't
   tell, the list has every size, and the skill picks one.
-- The retailer is the whitelist shop whose `domain` is the URL's host. Any other
-  host fails.
+- The retailer is the whitelist shop whose `domain`, or one of its `otherDomains`,
+  is the URL's host. Any other host fails, and so does a redirect to it.
 - It fails with "no product data on the page" when no block is a schema.org
   `Product` or `ProductGroup`, which is how a bot wall shows up.
 

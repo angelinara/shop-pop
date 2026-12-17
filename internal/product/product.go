@@ -22,6 +22,14 @@ type Retailer struct {
 	Name   string `json:"name"`
 	Domain string `json:"domain"`
 	Search string `json:"search"` // search URL with {query} in place of the search words
+	// OtherDomains are the shop's other hosts, like "lookfantastic.com", that lead
+	// to the same shop.
+	OtherDomains []string `json:"otherDomains,omitempty"`
+}
+
+// Owns reports whether host is one of r's domains.
+func (r Retailer) Owns(host string) bool {
+	return host == r.Domain || slices.Contains(r.OtherDomains, host)
 }
 
 // Source says where an offer came from.
