@@ -34,7 +34,7 @@ func Find(ctx context.Context, client *http.Client, r product.Retailer, query st
 
 	pageURL := strings.ReplaceAll(r.Search, "{query}", url.QueryEscape(query))
 
-	body, err := fetch.Download(ctx, client, pageURL)
+	body, err := fetch.Download(ctx, client, r, pageURL)
 	if err != nil {
 		return nil, fmt.Errorf("search %s: %w", r.ID, err)
 	}

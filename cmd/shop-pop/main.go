@@ -124,7 +124,7 @@ func runFetch(ctx context.Context, e env, pageURL string) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	listings, err := fetch.Get(ctx, e.client, r.ID, pageURL)
+	listings, err := fetch.Get(ctx, e.client, r, pageURL)
 	if err != nil {
 		return fmt.Errorf("fetch: %w", err)
 	}
@@ -132,10 +132,10 @@ func runFetch(ctx context.Context, e env, pageURL string) error {
 	return printJSON(e.stdout, listings)
 }
 
-// findDomain returns the retailer with this domain, and whether it's on the list.
+// findDomain returns the retailer that owns this domain, and whether it's on the list.
 func findDomain(retailers []product.Retailer, domain string) (product.Retailer, bool) {
 	for _, r := range retailers {
-		if r.Domain == domain {
+		if r.Owns(domain) {
 			return r, true
 		}
 	}
