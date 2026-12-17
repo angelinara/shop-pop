@@ -14,6 +14,8 @@ import (
 	"strings"
 
 	"golang.org/x/net/html"
+
+	"github.com/angelinara/shop-pop/internal/product"
 )
 
 // ErrNoProduct means the page has no schema.org Product or ProductGroup, such as
@@ -26,19 +28,19 @@ const userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/5
 // maxPage stops a huge or endless response from filling memory.
 const maxPage = 10 << 20
 
-// Get downloads retailer's product page at pageURL and returns its listings.
-func Get(ctx context.Context, client *http.Client, retailer, pageURL string) ([]Listing, error) {
-	body, err := Download(ctx, client, pageURL)
+// Get downloads shop's product page at pageURL and returns its listings.
+func Get(ctx context.Context, client *http.Client, shop product.Retailer, pageURL string) ([]Listing, error) {
+	body, err := Download(ctx, client, shop, pageURL)
 	if err != nil {
 		return nil, err
 	}
 
-	return Extract(retailer, pageURL, body)
+	return Extract(shop.ID, pageURL, body)
 }
 
-// Download gets the page at pageURL with a browser's headers, failing on any status
-// but 200.
-func Download(ctx context.Context, client *http.Client, pageURL string) ([]byte, error) {
+// Download gets shop's page at pageURL with a browser's headers, failing on any
+// status but 200, or on a redirect to a host that isn't one of shop's domains.
+func Download(ctx context.Context, client *http.Client, shop product.Retailer, pageURL string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, pageURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("build request: %w", err)
@@ -54,6 +56,12 @@ func Download(ctx context.Context, client *http.Client, pageURL string) ([]byte,
 	}
 
 	defer closeBody(resp.Body)
+
+	// resp.Request is the last request made, after any redirects.
+	host := resp.Request.URL.Host
+	if host != req.URL.Host && !shop.Owns(host) {
+		return nil, fmt.Errorf("get %s: redirected to %s, which isn't %s", pageURL, host, shop.ID)
+	}
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("get %s: status %d", pageURL, resp.StatusCode)

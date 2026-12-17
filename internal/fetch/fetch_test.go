@@ -3,6 +3,7 @@ package fetch
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -270,7 +271,7 @@ func TestGet(t *testing.T) {
 	srv := httptest.NewServer(page)
 	defer srv.Close()
 
-	got, err := Get(t.Context(), srv.Client(), "johnlewis", srv.URL+"/p109272661")
+	got, err := Get(t.Context(), srv.Client(), product.Retailer{ID: "johnlewis"}, srv.URL+"/p109272661")
 	require.NoError(t, err)
 
 	// The page has one product.
@@ -285,8 +286,56 @@ func TestGetBadStatus(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(forbidden))
 	defer srv.Close()
 
-	_, err := Get(t.Context(), srv.Client(), "shop", srv.URL)
+	_, err := Get(t.Context(), srv.Client(), product.Retailer{ID: "shop"}, srv.URL)
 	require.EqualError(t, err, "get "+srv.URL+": status 403")
+}
+
+// TestGetRedirect checks that a redirect is followed only to one of the shop's
+// domains.
+func TestGetRedirect(t *testing.T) {
+	body := readPage(t, "johnlewis-product.html")
+
+	other := httptest.NewServer(&recorder{body: body})
+	defer other.Close()
+
+	srv := httptest.NewServer(http.RedirectHandler(other.URL+"/p109272661", http.StatusMovedPermanently))
+	defer srv.Close()
+
+	srvURL, err := url.Parse(srv.URL)
+	require.NoError(t, err)
+
+	otherURL, err := url.Parse(other.URL)
+	require.NoError(t, err)
+
+	tests := []struct {
+		name    string
+		shop    product.Retailer
+		wantErr string
+	}{
+		{
+			name:    "another shop's site fails",
+			shop:    product.Retailer{ID: "johnlewis", Domain: srvURL.Host},
+			wantErr: "get " + srv.URL + ": redirected to " + otherURL.Host + ", which isn't johnlewis",
+		},
+		{
+			name: "the shop's other domain is read",
+			shop: product.Retailer{ID: "johnlewis", Domain: srvURL.Host, OtherDomains: []string{otherURL.Host}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := Get(t.Context(), http.DefaultClient, tt.shop, srv.URL)
+			if tt.wantErr != "" {
+				require.EqualError(t, err, tt.wantErr)
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Len(t, got, 1)
+		})
+	}
 }
 
 // recorder serves body and remembers the User-Agent it was sent.

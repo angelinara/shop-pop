@@ -3,13 +3,15 @@
     "id": "lookfantastic",
     "name": "Lookfantastic",
     "domain": "www.lookfantastic.com",
-    "search": "https://www.lookfantastic.com/search?q={query}"
+    "search": "https://www.lookfantastic.com/search?q={query}",
+    "otherDomains": ["lookfantastic.com", "www.lookfantastic.co.uk"]
   },
   {
     "id": "cultbeauty",
     "name": "Cult Beauty",
     "domain": "www.cultbeauty.co.uk",
-    "search": "https://www.cultbeauty.co.uk/search?q={query}"
+    "search": "https://www.cultbeauty.co.uk/search?q={query}",
+    "otherDomains": ["cultbeauty.co.uk"]
   },
   {
     "id": "asos",
