@@ -169,6 +169,15 @@ function shopTagsOf(product: (typeof products)[number]) {
                     >
                       <h2 id={`name-${i}`}>{product.name}</h2>
                       {product.note && <p class="quiet">{product.note}</p>}
+                      {product.image && (
+                        <button
+                          type="button"
+                          class="quiet-link"
+                          popovertarget={`photo-${i}`}
+                        >
+                          See photo
+                        </button>
+                      )}
                       <ul class="offers">
                         {product.offers.map((offer) => (
                           <li class="offer">
@@ -208,6 +217,30 @@ function shopTagsOf(product: (typeof products)[number]) {
                       >
                         Close
                       </button>
+                      {product.image && (
+                        <section
+                          popover
+                          class="photo"
+                          id={`photo-${i}`}
+                          aria-label={`Photo of ${product.name}`}
+                        >
+                          {/* A lazy image in a closed popover only downloads when it opens. */}
+                          <img
+                            src={product.image}
+                            alt={product.name}
+                            loading="lazy"
+                            referrerpolicy="no-referrer"
+                          />
+                          <button
+                            type="button"
+                            class="pill"
+                            popovertarget={`photo-${i}`}
+                            popovertargetaction="hide"
+                          >
+                            Close
+                          </button>
+                        </section>
+                      )}
                     </section>
                   </li>
                 );
@@ -923,6 +956,31 @@ function shopTagsOf(product: (typeof products)[number]) {
   /* The text after the slash is what a screen reader says. */
   .offer a::after {
     content: " ↗" / " (opens in a new tab)";
+  }
+
+  /* See photo sits quietly under the product's name. */
+  .quiet-link {
+    margin-top: 0.25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--soft-ink);
+    font-size: 0.9375rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .quiet-link:hover {
+    color: var(--ink);
+  }
+
+  .photo img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100vh - 10rem);
+    margin: 0 auto 1rem;
+    border-radius: 0.75rem;
+    object-fit: contain;
   }
 
   .badge {
