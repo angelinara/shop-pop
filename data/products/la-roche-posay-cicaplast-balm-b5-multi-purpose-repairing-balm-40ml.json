@@ -1,0 +1,22 @@
+{
+  "name": "La Roche-Posay Cicaplast Balm B5 Multi-Purpose Repairing Balm 40ml",
+  "highlight": "Repairing Balm",
+  "category": "Skincare",
+  "foundAt": "lookfantastic",
+  "offers": [
+    {
+      "retailer": "lookfantastic",
+      "source": "fetched",
+      "url": "https://www.lookfantastic.com/p/la-roche-posay-cicaplast-balm-b5-multi-purpose-repairing-balm-40ml/13938507/?variation=13938507",
+      "pricePence": 1100,
+      "checked": "2026-12-18"
+    },
+    {
+      "retailer": "cultbeauty",
+      "source": "fetched",
+      "url": "https://www.cultbeauty.co.uk/p/la-roche-posay-cicaplast-balm-b5-multi-purpose-repairing-balm-40ml/13938507/?variation=13938507",
+      "pricePence": 1100,
+      "checked": "2026-12-18"
+    }
+  ]
+}

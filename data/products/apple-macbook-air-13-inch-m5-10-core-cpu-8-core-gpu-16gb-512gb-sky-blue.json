@@ -1,0 +1,23 @@
+{
+  "name": "Apple MacBook Air 13-inch M5 10-core CPU 8-core GPU 16GB 512GB, Sky Blue",
+  "highlight": "MacBook Air",
+  "category": "Tech",
+  "ean": "195950691399",
+  "foundAt": "apple",
+  "offers": [
+    {
+      "retailer": "apple",
+      "source": "fetched",
+      "url": "https://www.apple.com/uk/shop/buy-mac/macbook-air/13-inch-sky-blue-m5-chip-10-core-cpu-8-core-gpu-16gb-memory-512gb-storage",
+      "pricePence": 129900,
+      "checked": "2026-12-18"
+    },
+    {
+      "retailer": "johnlewis",
+      "source": "fetched",
+      "url": "https://www.johnlewis.com/2026-apple-macbook-air-13-6-inch-m5-processor-16gb-ram-512gb-ssd/sky-blue/p115096196",
+      "pricePence": 119900,
+      "checked": "2026-12-18"
+    }
+  ]
+}

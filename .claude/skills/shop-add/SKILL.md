@@ -23,11 +23,18 @@ They show one product in one shop. If they show more than one, ask which.
    - **price** in pence, like `1100`, if shown
    - **ean** and **url**, if shown
 3. Ask for the name or size if you can't read them.
+4. Ask for the page's link if the screenshots don't show it, so the page can link
+   to the shop. If the user has none, save the offer without a `url`.
 
 The screenshot offer:
 
 ```json
-{ "retailer": "boots", "source": "screenshot", "pricePence": 1100 }
+{
+  "retailer": "boots",
+  "source": "screenshot",
+  "pricePence": 1100,
+  "url": "https://www.boots.com/..."
+}
 ```
 
 ## 2. Find it in the other shops

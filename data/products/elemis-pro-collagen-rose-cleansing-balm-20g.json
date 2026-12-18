@@ -1,0 +1,36 @@
+{
+  "name": "Elemis Pro-Collagen Rose Cleansing Balm 20g",
+  "highlight": "Cleansing Balm",
+  "category": "Skincare",
+  "ean": "6416286068186",
+  "foundAt": "lookfantastic",
+  "offers": [
+    {
+      "retailer": "lookfantastic",
+      "source": "fetched",
+      "url": "https://www.lookfantastic.com/p/elemis-pro-collagen-rose-cleansing-balm-20g/14919492/?variation=14919492",
+      "pricePence": 1500,
+      "checked": "2026-12-18"
+    },
+    {
+      "retailer": "cultbeauty",
+      "source": "fetched",
+      "url": "https://www.cultbeauty.co.uk/p/elemis-pro-collagen-rose-cleansing-balm-20g/14919492/?variation=14919492",
+      "pricePence": 1500,
+      "checked": "2026-12-18"
+    },
+    {
+      "retailer": "spacenk",
+      "source": "fetched",
+      "url": "https://www.spacenk.com/uk/skincare/cleansers/cleanser/pro-collagen-rose-cleansing-balm-UK200064180.html",
+      "pricePence": 1500,
+      "checked": "2026-12-18"
+    },
+    {
+      "retailer": "asos",
+      "source": "fetched",
+      "url": "https://www.asos.com/elemis/elemis-travel-size-pro-collagen-rose-cleansing-balm-20g/prd/205989763",
+      "checked": "2026-12-18"
+    }
+  ]
+}

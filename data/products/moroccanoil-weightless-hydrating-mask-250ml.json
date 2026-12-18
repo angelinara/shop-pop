@@ -1,0 +1,23 @@
+{
+  "name": "Moroccanoil Weightless Hydrating Mask 250ml",
+  "highlight": "Hydrating Mask",
+  "category": "Hair",
+  "foundAt": "lookfantastic",
+  "offers": [
+    {
+      "retailer": "lookfantastic",
+      "source": "fetched",
+      "url": "https://www.lookfantastic.com/p/moroccanoil-hydrating-mask-light-250ml/10645743/",
+      "pricePence": 3103,
+      "checked": "2026-12-18"
+    },
+    {
+      "retailer": "amazon",
+      "source": "screenshot",
+      "url": "https://www.amazon.co.uk/dp/B00G6JOFOG",
+      "pricePence": 999,
+      "differs": "75ml",
+      "checked": "2026-12-18"
+    }
+  ]
+}

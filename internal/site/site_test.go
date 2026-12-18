@@ -59,12 +59,20 @@ func TestBuild(t *testing.T) {
 
 	// Cult Beauty is the cheapest, because John Lewis sells a different product.
 	want := []Product{{Name: "Balm", Start: "Balm", Category: "Skincare", Price: "£9.60", Offers: []Offer{
-		{Shop: "Boots", Price: "£11.00", Note: "From your screenshot", Checked: "2026-12-14"},
-		{Shop: "ASOS", Price: "Price not listed", URL: "https://asos.test", Checked: "2026-12-14"},
-		{Shop: "Cult Beauty", Price: "£9.60", Lowest: true, Cheapest: true, URL: "https://cultbeauty.test", Checked: "2026-12-14"},
-		{Shop: "John Lewis", Price: "£5.00", Note: "Alternative: 2026 model", URL: "https://johnlewis.test", Checked: "2026-12-14"},
+		{Shop: "Boots", Price: "£11.00", Note: "From your screenshot", Checked: "14-12-2026"},
+		{Shop: "ASOS", Price: "Price not listed", URL: "https://asos.test", Checked: "14-12-2026"},
+		{Shop: "Cult Beauty", Price: "£9.60", Lowest: true, Cheapest: true, URL: "https://cultbeauty.test", Checked: "14-12-2026"},
+		{Shop: "John Lewis", Price: "£5.00", Note: "Alternative: 2026 model", URL: "https://johnlewis.test", Checked: "14-12-2026"},
 	}}}
 	assert.Equal(t, want, got)
+}
+
+// TestUKDate checks that a saved date is written as the UK writes it, and that one
+// it can't read stays as it is.
+func TestUKDate(t *testing.T) {
+	assert.Equal(t, "01-12-2026", ukDate("2026-12-01"))
+	assert.Equal(t, "16-12-2026", ukDate("2026-12-16"))
+	assert.Equal(t, "soon", ukDate("soon"))
 }
 
 // TestSplitName checks the name's parts around its highlight.
@@ -123,9 +131,9 @@ func TestBuildNoProducts(t *testing.T) {
 
 // TestCheapest checks which offers have the lowest price, which are marked
 // cheapest because another price is higher, and that a product with fewer than
-// two prices to compare says so.
+// two prices to compare points out its alternatives, if it has any.
 func TestCheapest(t *testing.T) {
-	const noComparison = "No price comparison available"
+	const alternatives = "Alternative products"
 
 	tests := []struct {
 		name     string
@@ -163,28 +171,25 @@ func TestCheapest(t *testing.T) {
 			offers:   []product.Offer{fetched("a", 960)},
 			lowest:   []bool{false},
 			cheapest: []bool{false},
-			note:     noComparison,
 		},
 		{
 			name:     "one price",
 			offers:   []product.Offer{fetched("a", 960), fetched("b", 0)},
 			lowest:   []bool{false, false},
 			cheapest: []bool{false, false},
-			note:     noComparison,
 		},
 		{
 			name:     "one price and an alternative",
 			offers:   []product.Offer{fetched("a", 960), alternative("b", 500)},
 			lowest:   []bool{false, false},
 			cheapest: []bool{false, false},
-			note:     noComparison,
+			note:     alternatives,
 		},
 		{
 			name:     "no prices",
 			offers:   []product.Offer{fetched("a", 0), fetched("b", 0)},
 			lowest:   []bool{false, false},
 			cheapest: []bool{false, false},
-			note:     noComparison,
 		},
 	}
 
@@ -208,7 +213,7 @@ func TestCheapest(t *testing.T) {
 			// Cheapest needs another price that's higher.
 			assert.Equal(t, tt.cheapest, cheapest)
 
-			// The note says when there's nothing to compare.
+			// The note points out alternatives when there's nothing to compare.
 			assert.Equal(t, tt.note, page[0].Note)
 		})
 	}
