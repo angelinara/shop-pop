@@ -18,3 +18,11 @@ Columns: date | product | retailer | candidate | confidence | status | reason
 - 2026-12-16 | hourglass-vanish-airbrush-concealer-travel-size-1-3ml-5-sepia | johnlewis | https://www.johnlewis.com/hourglass-vanish-airbrush-concealer-travel-size/sepia/p5295864 | likely | accepted | 
 - 2026-12-16 | hourglass-vanish-airbrush-concealer-travel-size-1-3ml-5-sepia | spacenk | https://www.spacenk.com/uk/makeup/complexion/concealer/vanish-airbrush-concealer-travel-size-UK200028736.html | likely | accepted | 
 - 2026-12-16 | hourglass-vanish-airbrush-concealer-travel-size-1-3ml-5-sepia | selfridges | https://www.selfridges.com/GB/en/product/hourglass-vanish-airbrush-travel-concealer-11ml_R03775490/ | unsure | alternative | 1.1ml
+- 2026-12-18 | apple-macbook-air-13-inch-m5-10-core-cpu-8-core-gpu-16gb-512gb-sky-blue | johnlewis | https://www.johnlewis.com/2026-apple-macbook-air-13-6-inch-m5-processor-16gb-ram-512gb-ssd/sky-blue/p115096196 | likely | accepted | 
+- 2026-12-18 | moroccanoil-weightless-hydrating-mask-250ml | johnlewis | https://www.johnlewis.com/moroccanoil-intense-hydrating-mask-250ml/p112632852 | unsure | rejected | Intense, not Weightless
+- 2026-12-18 | la-roche-posay-cicaplast-balm-b5-multi-purpose-repairing-balm-40ml | cultbeauty | https://www.cultbeauty.co.uk/p/la-roche-posay-cicaplast-balm-b5-multi-purpose-repairing-balm-40ml/13938507/?variation=13938507 | likely | accepted | 
+- 2026-12-18 | elemis-pro-collagen-rose-cleansing-balm-20g | cultbeauty | https://www.cultbeauty.co.uk/p/elemis-pro-collagen-rose-cleansing-balm-20g/14919492/?variation=14919492 | likely | accepted | 
+- 2026-12-18 | elemis-pro-collagen-rose-cleansing-balm-20g | spacenk | https://www.spacenk.com/uk/skincare/cleansers/cleanser/pro-collagen-rose-cleansing-balm-UK200064180.html | likely | accepted | 
+- 2026-12-18 | elemis-pro-collagen-rose-cleansing-balm-20g | asos | https://www.asos.com/elemis/elemis-travel-size-pro-collagen-rose-cleansing-balm-20g/prd/205989763 | likely | accepted | 
+- 2026-12-18 | la-roche-posay-cicaplast-baume-lips-7-5ml | cultbeauty | https://www.cultbeauty.co.uk/p/la-roche-posay-cicaplast-baume-lips-7.5ml/11091818/ | likely | accepted | 
+- 2026-12-18 | moroccanoil-weightless-hydrating-mask-250ml | amazon | https://www.amazon.co.uk/dp/B00G6JOFOG | likely | alternative | 75ml
