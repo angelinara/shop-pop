@@ -1,0 +1,57 @@
+## Context
+
+`shop-pop fetch` reads a product page's schema.org JSON-LD for the name, EAN and
+offer. All six searchable shops' test pages in `internal/fetch/testdata/` also
+give an `image` there: a single address on ASOS and John Lewis, a list on
+Selfridges and Space NK, and one per size on Lookfantastic and Cult Beauty. The
+photos are served from the shops' image servers, like `images.asos-media.com` or
+`main.thgimages.com`, not from the shops' own domains.
+
+The page shows each product as a tile, a button that opens the product's popover
+with its offers. The tiles stay text-only.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Save one photo address per product, read by `fetch` or given to `/shop-add`.
+- Show the photo only when I ask for it, from the product's popover.
+
+**Non-Goals:**
+
+- Keeping copies of photos, or resizing them.
+- Photos on the tiles, or more than one photo per product.
+- Adding photos to existing products other than by adding them again.
+
+## Decisions
+
+**Link to the shop's photo, don't keep a copy.** The photos are the shops' and
+brands' work. Linking keeps them on their servers, and leaves nothing to store or
+keep in step. The alternative, downloading into `website/public/`, never breaks but
+hosts other people's photos and grows the repo.
+
+**One `image` on the product, not on each offer.** The page shows one photo per
+product, so a field per offer would only add a choice the page never makes. The
+skill takes it from the first kept match that has one, never from an alternative,
+since that's a different product.
+
+**Only check that `image` is `https`.** Offer links must be on the shop's domain,
+but photos are on separate image servers, so there's no domain to check them
+against. `https` avoids mixed-content warnings.
+
+**Take the first of a list.** The first photo is the main one on every test page.
+
+**A nested popover, with no JavaScript.** The "See photo" link is a button with
+`popovertarget` inside the product's popover, so the photo's popover opens on top
+of it, and Escape closes only the photo. The `<img>` has `loading="lazy"`, and
+browsers don't load a lazy image while its popover is hidden, so it downloads only
+when opened. It has `referrerpolicy="no-referrer"`, since some image servers refuse
+photos shown on other sites by the address they're shown from.
+
+## Risks / Trade-offs
+
+- [A shop changes or removes a photo] → The browser shows the alt text, the
+  product's name. Adding the product again fetches a fresh address.
+- [An image server refuses other sites] → `no-referrer` gets past most such checks.
+  If one still refuses, the product can be given another shop's photo.
+- [Screenshot-only products have no fetched photo] → The skill asks for one.
