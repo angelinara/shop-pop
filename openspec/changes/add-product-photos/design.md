@@ -21,7 +21,8 @@ with its offers. The tiles stay text-only.
 
 - Keeping copies of photos, or resizing them.
 - Photos on the tiles, or more than one photo per product.
-- Adding photos to existing products other than by adding them again.
+- A command that backfills photos. The existing products are few enough to fill
+  in once by hand.
 
 ## Decisions
 
@@ -47,6 +48,11 @@ of it, and Escape closes only the photo. The `<img>` has `loading="lazy"`, and
 browsers don't load a lazy image while its popover is hidden, so it downloads only
 when opened. It has `referrerpolicy="no-referrer"`, since some image servers refuse
 photos shown on other sites by the address they're shown from.
+
+**Backfill once, from what's already saved.** A product with a kept fetched offer
+gets its photo by fetching that offer's link again and taking the listing's
+`image`, through `add` so it's checked like any other. A product with only a
+screenshot offer, or only alternatives, needs me to give the photo's address.
 
 ## Risks / Trade-offs
 

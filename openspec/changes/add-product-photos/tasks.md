@@ -16,11 +16,17 @@
 
 ## 4. Page
 
-- [ ] 4.1 Add a "See photo" button beside Close, shown only when the product has an `image`
-- [ ] 4.2 Add the photo's popover: the lazy, no-referrer `<img>` with the name as alt text, and a Close button
-- [ ] 4.3 Check in the browser that the photo downloads only when opened, and that Escape closes only the photo
+- [x] 4.1 Add a "See photo" button under the product's name, shown only when the product has an `image`
+- [x] 4.2 Add the photo's popover: the lazy, no-referrer `<img>` with the name as alt text, and a Close button
+- [x] 4.3 Check in the browser that the photo downloads only when opened, and that Escape closes only the photo
 
 ## 5. Skill
 
-- [ ] 5.1 Save a kept match's `image` in `/shop-add`, never an alternative's
-- [ ] 5.2 Ask for the photo's address when no kept match has one
+- [x] 5.1 Save a kept match's `image` in `/shop-add`, never an alternative's
+- [x] 5.2 Ask for the photo's address when no kept match has one
+
+## 6. Backfill
+
+- [x] 6.1 Give each product with a kept fetched offer its photo, by fetching that offer's link and saving the `image` through `add`
+- [ ] 6.2 Ask for the photo's address for each product with only a screenshot offer or alternatives, and save it through `add`
+- [x] 6.3 Check that every product with a photo shows "See photo", and its photo opens

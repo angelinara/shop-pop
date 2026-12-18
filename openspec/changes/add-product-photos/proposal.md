@@ -13,7 +13,7 @@ way in from the product's popover.
   and no shop's photo is hosted here.
 - `shop-pop add` checks that an `image` is an `https` address.
 - `shop-pop export` passes the `image` to the site.
-- The product's popover gets a quiet "See photo" link beside Close, shown only when
+- The product's popover gets a quiet "See photo" link under the product's name, shown only when
   the product has an `image`. It opens a second popover with just the photo, which
   only downloads when it opens. Escape or its Close button closes it.
 - `/shop-add` saves the photo of a kept match. When no match has one, it asks me
@@ -39,7 +39,7 @@ None.
 - `internal/site`: the exported product gains `image`.
 - `website/src/pages/index.astro`: the "See photo" link and the photo popover.
 - `.claude/skills/shop-add/SKILL.md`: saving or asking for the photo.
-- Existing products have no `image` and show no "See photo" link until they're
-  added again.
+- Existing products are backfilled once: from a kept fetched offer where there is
+  one, and otherwise from a photo address I give.
 - The page loads photos from the shops' own image servers, which may change or
   remove them. A broken photo shows its alt text, the product's name.
