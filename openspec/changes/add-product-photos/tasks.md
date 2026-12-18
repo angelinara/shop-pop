@@ -6,9 +6,9 @@
 
 ## 2. Product
 
-- [ ] 2.1 Add `Image` to `Product`
-- [ ] 2.2 Refuse an `image` that isn't `https` in `Check`, with a test
-- [ ] 2.3 Keep the old `image` in `Merge` when the newer product has none, with a test
+- [x] 2.1 Add `Image` to `Product`
+- [x] 2.2 Refuse an `image` that isn't `https` in `Check`, with a test
+- [x] 2.3 Keep the old `image` in `Merge` when the newer product has none, with a test
 
 ## 3. Export
 
