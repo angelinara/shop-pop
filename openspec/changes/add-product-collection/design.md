@@ -248,8 +248,8 @@ own.
   nothing in it moves. The colours are dusty pink and warm brown, like a café menu.
 - With fewer than two prices to compare, nothing is marked cheapest, and the product's
   note is "Alternative products" if it has an alternative.
-- Each offer shows the date it was checked as the UK writes it, like "Checked 16
-  December 2026". The files keep `checked` as `2026-12-16`.
+- Each offer shows the date it was checked day first, as the UK writes it, like
+  "Checked 16-12-2026". The files keep `checked` as `2026-12-16`.
 - An offer with no price says "Price not listed", a `screenshot` offer is noted "From
   your screenshot", and an alternative is noted "Alternative:" with its `differs`.
 - It fails, naming the file, when a product file is broken.
