@@ -4,6 +4,7 @@ package site
 
 import (
 	"strings"
+	"time"
 
 	"github.com/angelinara/shop-pop/internal/product"
 )
@@ -28,7 +29,7 @@ type Offer struct {
 	Cheapest bool   `json:"cheapest"` // the lowest, and another price is higher
 	Note     string `json:"note"`     // "" if there's nothing to say
 	URL      string `json:"url"`      // "" if there's no link
-	Checked  string `json:"checked"`
+	Checked  string `json:"checked"`  // UK style, like "16 December 2026"
 }
 
 // Build returns the page's products, in the order given. Each must have passed
@@ -81,13 +82,24 @@ func buildProduct(p product.Product, names map[string]string) Product {
 			Cheapest: isLowest && differ,
 			Note:     note(o),
 			URL:      o.URL,
-			Checked:  o.Checked,
+			Checked:  ukDate(o.Checked),
 		}
 
 		built.Offers = append(built.Offers, offer)
 	}
 
 	return built
+}
+
+// ukDate writes a saved date, like "2026-12-16", as the UK writes it: "16 December
+// 2026". A date it can't read stays as it is.
+func ukDate(saved string) string {
+	day, err := time.Parse(time.DateOnly, saved)
+	if err != nil {
+		return saved
+	}
+
+	return day.Format("2 January 2006")
 }
 
 // splitName returns name in three parts: the text before highlight, highlight

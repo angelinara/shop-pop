@@ -59,12 +59,20 @@ func TestBuild(t *testing.T) {
 
 	// Cult Beauty is the cheapest, because John Lewis sells a different product.
 	want := []Product{{Name: "Balm", Start: "Balm", Category: "Skincare", Price: "£9.60", Offers: []Offer{
-		{Shop: "Boots", Price: "£11.00", Note: "From your screenshot", Checked: "2026-12-14"},
-		{Shop: "ASOS", Price: "Price not listed", URL: "https://asos.test", Checked: "2026-12-14"},
-		{Shop: "Cult Beauty", Price: "£9.60", Lowest: true, Cheapest: true, URL: "https://cultbeauty.test", Checked: "2026-12-14"},
-		{Shop: "John Lewis", Price: "£5.00", Note: "Alternative: 2026 model", URL: "https://johnlewis.test", Checked: "2026-12-14"},
+		{Shop: "Boots", Price: "£11.00", Note: "From your screenshot", Checked: "14 December 2026"},
+		{Shop: "ASOS", Price: "Price not listed", URL: "https://asos.test", Checked: "14 December 2026"},
+		{Shop: "Cult Beauty", Price: "£9.60", Lowest: true, Cheapest: true, URL: "https://cultbeauty.test", Checked: "14 December 2026"},
+		{Shop: "John Lewis", Price: "£5.00", Note: "Alternative: 2026 model", URL: "https://johnlewis.test", Checked: "14 December 2026"},
 	}}}
 	assert.Equal(t, want, got)
+}
+
+// TestUKDate checks that a saved date is written as the UK writes it, and that one
+// it can't read stays as it is.
+func TestUKDate(t *testing.T) {
+	assert.Equal(t, "1 December 2026", ukDate("2026-12-01"))
+	assert.Equal(t, "16 December 2026", ukDate("2026-12-16"))
+	assert.Equal(t, "soon", ukDate("soon"))
 }
 
 // TestSplitName checks the name's parts around its highlight.
