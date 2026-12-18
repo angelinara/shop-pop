@@ -48,7 +48,7 @@ func TestBuild(t *testing.T) {
 		{ID: "cultbeauty", Name: "Cult Beauty"},
 		{ID: "johnlewis", Name: "John Lewis"},
 	}
-	balm := product.Product{Name: "Balm", Category: "Skincare", Offers: []product.Offer{
+	balm := product.Product{Name: "Balm", Category: "Skincare", Image: "https://img.test/balm.jpg", Offers: []product.Offer{
 		screenshot("boots", 1100),
 		fetched("asos", 0),
 		fetched("cultbeauty", 960),
@@ -58,13 +58,22 @@ func TestBuild(t *testing.T) {
 	got := Build([]product.Product{balm}, retailers)
 
 	// Cult Beauty is the cheapest, because John Lewis sells a different product.
-	want := []Product{{Name: "Balm", Start: "Balm", Category: "Skincare", Price: "£9.60", Offers: []Offer{
+	want := []Product{{Name: "Balm", Start: "Balm", Category: "Skincare", Image: "https://img.test/balm.jpg", Price: "£9.60", Offers: []Offer{
 		{Shop: "Boots", Price: "£11.00", Note: "From your screenshot", Checked: "14-12-2026"},
 		{Shop: "ASOS", Price: "Price not listed", URL: "https://asos.test", Checked: "14-12-2026"},
 		{Shop: "Cult Beauty", Price: "£9.60", Lowest: true, Cheapest: true, URL: "https://cultbeauty.test", Checked: "14-12-2026"},
 		{Shop: "John Lewis", Price: "£5.00", Note: "Alternative: 2026 model", URL: "https://johnlewis.test", Checked: "14-12-2026"},
 	}}}
 	assert.Equal(t, want, got)
+}
+
+// TestBuildNoImage checks that a product with no photo gets an empty image.
+func TestBuildNoImage(t *testing.T) {
+	balm := product.Product{Name: "Balm", Category: "Skincare", Offers: []product.Offer{fetched("asos", 960)}}
+
+	got := Build([]product.Product{balm}, nil)
+
+	assert.Empty(t, got[0].Image)
 }
 
 // TestUKDate checks that a saved date is written as the UK writes it, and that one

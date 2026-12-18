@@ -49,8 +49,16 @@ func TestCheckOfferOnOtherDomain(t *testing.T) {
 	require.NoError(t, p.Check(whitelist, categories))
 }
 
+// TestCheckImage checks that a product may have an https photo on any host.
+func TestCheckImage(t *testing.T) {
+	p := validProduct()
+	p.Image = "https://images.asos-media.com/products/a"
+
+	require.NoError(t, p.Check(whitelist, categories))
+}
+
 // TestCheckProductFails checks each product-level rule: a name, a category on the
-// list, a foundAt on the whitelist, and at least one offer.
+// list, a foundAt on the whitelist, at least one offer, and an https image.
 func TestCheckProductFails(t *testing.T) {
 	offers := validProduct().Offers
 
@@ -93,6 +101,21 @@ func TestCheckProductFails(t *testing.T) {
 			name:    "highlight not in the name",
 			product: Product{Name: "Balm", Highlight: "balm", Category: "Skincare", FoundAt: "boots", Offers: offers},
 			want:    `highlight "balm" is not in the name`,
+		},
+		{
+			name:    "image on http",
+			product: Product{Name: "Balm", Image: "http://example.com/a.jpg", Category: "Skincare", FoundAt: "boots", Offers: offers},
+			want:    `image "http://example.com/a.jpg" is not an https address`,
+		},
+		{
+			name:    "image without a host",
+			product: Product{Name: "Balm", Image: "https:a.jpg", Category: "Skincare", FoundAt: "boots", Offers: offers},
+			want:    `image "https:a.jpg" is not an https address`,
+		},
+		{
+			name:    "image that isn't an address",
+			product: Product{Name: "Balm", Image: "a photo", Category: "Skincare", FoundAt: "boots", Offers: offers},
+			want:    `image "a photo" is not an https address`,
 		},
 	}
 
@@ -413,6 +436,18 @@ func TestMergeHighlight(t *testing.T) {
 
 	assert.Equal(t, "Baume", replaced.Highlight)
 	assert.Equal(t, "Balm", kept.Highlight)
+}
+
+// TestMergeImage checks that a new image replaces the saved one, and an empty one
+// keeps it.
+func TestMergeImage(t *testing.T) {
+	saved := Product{Image: "https://img.test/old.jpg"}
+
+	replaced := saved.Merge(Product{Image: "https://img.test/new.jpg"})
+	kept := saved.Merge(Product{})
+
+	assert.Equal(t, "https://img.test/new.jpg", replaced.Image)
+	assert.Equal(t, "https://img.test/old.jpg", kept.Image)
 }
 
 // TestCommitMessage checks the message for a new product, a price change, a

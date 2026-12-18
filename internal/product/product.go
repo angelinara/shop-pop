@@ -61,6 +61,7 @@ type Product struct {
 	Highlight string  `json:"highlight,omitempty"` // words of the name the page shows in bold, like "Concealer"
 	Category  string  `json:"category"`            // one of data/categories.json
 	EAN       string  `json:"ean,omitempty"`
+	Image     string  `json:"image,omitempty"` // https address of a shop's photo of it, never a copy
 	FoundAt   string  `json:"foundAt"`
 	Offers    []Offer `json:"offers"`
 }
@@ -101,8 +102,8 @@ func FillChecked(offers []Offer, date string) {
 // Merge returns the saved product p updated with newer. Each of newer's offers
 // replaces p's offer for that shop, or is added if p has none, and p's other
 // offers stay. The name and foundAt stay as saved, the category is newer's so it
-// can be changed, the highlight is newer's if it has one, and the EAN is filled in
-// if p has none.
+// can be changed, the highlight and image are newer's if it has them, and the EAN
+// is filled in if p has none.
 func (p Product) Merge(newer Product) Product {
 	merged := p
 	merged.Offers = slices.Clone(p.Offers)
@@ -110,6 +111,10 @@ func (p Product) Merge(newer Product) Product {
 
 	if newer.Highlight != "" {
 		merged.Highlight = newer.Highlight
+	}
+
+	if newer.Image != "" {
+		merged.Image = newer.Image
 	}
 
 	if merged.EAN == "" {
@@ -303,6 +308,10 @@ func (p Product) Check(retailers []Retailer, categories []string) error {
 		errs = append(errs, fmt.Errorf("highlight %q is not in the name", p.Highlight))
 	}
 
+	if p.Image != "" && !isHTTPS(p.Image) {
+		errs = append(errs, fmt.Errorf("image %q is not an https address", p.Image))
+	}
+
 	if p.Category == "" {
 		errs = append(errs, errors.New("category is empty"))
 	} else if !slices.Contains(categories, p.Category) {
@@ -384,4 +393,15 @@ func onShop(link string, r Retailer) bool {
 	}
 
 	return u.Scheme == "https" && r.Owns(u.Host)
+}
+
+// isHTTPS reports whether link is an https address with a host, like
+// "https://images.asos-media.com/products/a".
+func isHTTPS(link string) bool {
+	u, err := url.Parse(link)
+	if err != nil {
+		return false
+	}
+
+	return u.Scheme == "https" && u.Host != ""
 }
