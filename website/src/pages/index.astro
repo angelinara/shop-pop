@@ -934,6 +934,17 @@ function shopTagsOf(product: (typeof products)[number]) {
     white-space: nowrap;
   }
 
+  /* A light arrow after a shop's link. Screen readers skip it: the hidden text
+     says it opens a new tab. */
+  .offer a::after {
+    content: "↗" / "";
+    /* inline-block keeps the link's underline off the arrow. */
+    display: inline-block;
+    margin-left: 0.25em;
+    color: var(--soft-ink);
+    font-size: 0.75em;
+  }
+
   .badge {
     margin-left: 0.5rem;
     padding: 0.125rem 0.625rem;
