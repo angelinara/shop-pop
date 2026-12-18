@@ -4,6 +4,7 @@ package site
 
 import (
 	"strings"
+	"time"
 
 	"github.com/angelinara/shop-pop/internal/product"
 )
@@ -17,7 +18,7 @@ type Product struct {
 	Category string  `json:"category"`
 	Image    string  `json:"image"` // https address of its photo, or ""
 	Price    string  `json:"price"` // its lowest price, like "£9.60"
-	Note     string  `json:"note"`  // "" if its prices can be compared
+	Note     string  `json:"note"`  // "Alternative products" if it has an alternative and no prices to compare, or ""
 	Offers   []Offer `json:"offers"`
 }
 
@@ -29,7 +30,7 @@ type Offer struct {
 	Cheapest bool   `json:"cheapest"` // the lowest, and another price is higher
 	Note     string `json:"note"`     // "" if there's nothing to say
 	URL      string `json:"url"`      // "" if there's no link
-	Checked  string `json:"checked"`
+	Checked  string `json:"checked"`  // UK style, like "16-12-2026"
 }
 
 // Build returns the page's products, in the order given. Each must have passed
@@ -68,8 +69,9 @@ func buildProduct(p product.Product, names map[string]string) Product {
 		Image:    p.Image,
 		Price:    priceText(lowest),
 	}
-	if !canCompare {
-		built.Note = "No price comparison available"
+	// With nothing to compare, an alternative is all there is to point out.
+	if !canCompare && hasAlternative(offers) {
+		built.Note = "Alternative products"
 	}
 
 	for _, o := range offers {
@@ -82,13 +84,24 @@ func buildProduct(p product.Product, names map[string]string) Product {
 			Cheapest: isLowest && differ,
 			Note:     note(o),
 			URL:      o.URL,
-			Checked:  o.Checked,
+			Checked:  ukDate(o.Checked),
 		}
 
 		built.Offers = append(built.Offers, offer)
 	}
 
 	return built
+}
+
+// ukDate writes a saved date, like "2026-12-16", day first as the UK writes it:
+// "16-12-2026". A date it can't read stays as it is.
+func ukDate(saved string) string {
+	day, err := time.Parse(time.DateOnly, saved)
+	if err != nil {
+		return saved
+	}
+
+	return day.Format("02-01-2006")
 }
 
 // splitName returns name in three parts: the text before highlight, highlight
@@ -130,6 +143,18 @@ func lowestPrice(offers []product.Offer) (*int, int) {
 func hasHigherPrice(offers []product.Offer, lowest int) bool {
 	for _, o := range offers {
 		if hasOwnPrice(o) && *o.PricePence > lowest {
+			return true
+		}
+	}
+
+	return false
+}
+
+// hasAlternative reports whether any offer is for a similar product, not the
+// product itself.
+func hasAlternative(offers []product.Offer) bool {
+	for _, o := range offers {
+		if o.Differs != "" {
 			return true
 		}
 	}

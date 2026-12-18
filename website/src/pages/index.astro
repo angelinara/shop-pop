@@ -189,6 +189,10 @@ function shopTagsOf(product: (typeof products)[number]) {
                                   rel="noopener"
                                 >
                                   {offer.shop}
+                                  <span class="unseen">
+                                    {" "}
+                                    (opens in a new tab)
+                                  </span>
                                 </a>
                               ) : (
                                 offer.shop
@@ -541,8 +545,8 @@ function shopTagsOf(product: (typeof products)[number]) {
   }
 
   :focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
+    outline: 1px solid var(--pink);
+    outline-offset: 0;
   }
 
   ul {
@@ -953,9 +957,25 @@ function shopTagsOf(product: (typeof products)[number]) {
     text-underline-offset: 0.2em;
   }
 
-  /* The text after the slash is what a screen reader says. */
+  /* Read by screen readers but not shown. */
+  .unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* A light arrow after a shop's link. Screen readers skip it: the hidden text
+     says it opens a new tab. */
   .offer a::after {
-    content: " ↗" / " (opens in a new tab)";
+    content: "↗" / "";
+    /* inline-block keeps the link's underline off the arrow. */
+    display: inline-block;
+    margin-left: 0.25em;
+    color: var(--soft-ink);
+    font-size: 0.75em;
   }
 
   /* See photo sits quietly under the product's name. */

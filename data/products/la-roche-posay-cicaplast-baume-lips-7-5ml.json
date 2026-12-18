@@ -1,0 +1,22 @@
+{
+  "name": "La Roche-Posay Cicaplast Baume Lips 7.5ml",
+  "highlight": "Baume Lips",
+  "category": "Skincare",
+  "foundAt": "lookfantastic",
+  "offers": [
+    {
+      "retailer": "lookfantastic",
+      "source": "fetched",
+      "url": "https://www.lookfantastic.com/p/la-roche-posay-cicaplast-baume-lips-7.5ml/11091818/?variation=11091818",
+      "pricePence": 900,
+      "checked": "2026-12-18"
+    },
+    {
+      "retailer": "cultbeauty",
+      "source": "fetched",
+      "url": "https://www.cultbeauty.co.uk/p/la-roche-posay-cicaplast-baume-lips-7.5ml/11091818/",
+      "pricePence": 900,
+      "checked": "2026-12-18"
+    }
+  ]
+}

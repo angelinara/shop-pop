@@ -1,6 +1,16 @@
 # shop-pop
 
-A Go project with an Astro website in `website/`.
+An agentic pipeline, and the static site it feeds, for a collection of
+**products** with their offers from a whitelist of UK shops. A Claude skill reads a
+product's screenshots, finds and checks its offers on the shops' own websites, and
+saves it. The pipeline runs offline; no AI sits in the reader's path.
+
+| Path                | Holds                                           |
+| ------------------- | ----------------------------------------------- |
+| `.claude/skills/`   | the pipeline's skills                           |
+| `cmd/`, `internal/` | the Go tool: `search`, `fetch`, `add`, `export` |
+| `data/`             | shops, categories and saved products            |
+| `website/`          | the Astro site                                  |
 
 ```bash
 just install # tools, npm packages and git hooks
