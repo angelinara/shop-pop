@@ -7,33 +7,26 @@ metadata:
 
 # Add a product
 
-Run from the repo root. The helpers are `go run ./cmd/shop-pop <command>`.
-
-First read the lessons in `memory.md`, beside this file, if it exists, and follow
-them. Never edit it: `/distill` writes it.
+Run from the repo root. The helpers are `go run ./cmd/shop-pop <command>`. First
+follow the lessons in `memory.md` beside this file, if it exists. Never edit it:
+`/distill` writes it.
 
 ## 1. Read the screenshots
 
-They show one product in one shop. If they show more than one, ask which.
+They show one product in one shop; if more, ask which. Find the shop in
+`data/retailers.json` by name or domain, or stop and ask the user to add it.
 
-1. Find the shop in `data/retailers.json` by name or domain. If it isn't there,
-   stop and ask the user to add it first.
-2. Read:
-   - **name**: brand, product and size, like `La Roche-Posay Cicaplast Balm B5 40ml`
-   - **price** in pence, like `1100`, if shown
-   - **ean** and **url**, if shown
-3. Ask for the name or size if you can't read them.
-4. Ask for the page's link if the screenshots don't show it, so the page can link
-   to the shop. If the user has none, save the offer without a `url`.
-
-The screenshot offer:
+Read the **name** (brand, product and size, like
+`La Roche-Posay Cicaplast Balm B5 40ml`), and the **price** in pence, **ean** and
+**url** if shown. Ask for the name or size if you can't read them, and for the
+page's link if it isn't shown. The screenshot offer:
 
 ```json
 {
   "retailer": "boots",
   "source": "screenshot",
   "pricePence": 1100,
-  "url": "https://www.boots.com/..."
+  "url": "..."
 }
 ```
 
@@ -43,93 +36,56 @@ The screenshot offer:
 go run ./cmd/shop-pop search --except boots "La Roche-Posay Cicaplast Balm B5"
 ```
 
-Search with the name without the size, and `--except` the screenshot's shop. It
-prints each shop's `results`, or its `error`.
-
-For each shop, pick the result with the same product and size, if any, and fetch
-it:
-
-```bash
-go run ./cmd/shop-pop fetch <url>
-```
-
-It prints the product, with an offer ready to save:
-
-```json
-[{ "name": "...", "ean": "...", "image": "...", "offer": { ... } }]
-```
-
-If it prints several sizes, pick the right one by its name, or by the product
-number its offer's `url` shares with the link you fetched. Ask if you can't tell.
+Search with the name without the size. For each shop, `fetch <url>` the result
+with the same product and size, if any. It prints each size's `name`, `ean`,
+`image` and an `offer` ready to save. Pick the right size by its name, or by the
+product number its offer's `url` shares with the link you fetched, or ask.
 
 ## 3. Confirm and save
 
-Show each match with how sure you are and why:
+Show each match with how sure you are and why, and suggest a category from
+`data/categories.json` and a `highlight`: the few words of the name that say what the
+product is, copied exactly, like `Concealer`, which the page shows in bold.
 
 ```
 La Roche-Posay Cicaplast Balm B5 40ml, Boots screenshot: £11.00
-Category: Skincare
-Highlight: Balm
+Category: Skincare   Highlight: Balm   Photo: lookfantastic's, or why none
 
 1. lookfantastic  £9.60   likely: same name and 40ml
 2. cultbeauty     £11.00  unsure: size not shown
 ```
 
-Ask whether to keep each one, reject it, or keep it as an alternative: a similar
-product, like a newer model or another colour. If they reject it, ask for a short
-reason.
+Ask the user to confirm the category and highlight, and whether to keep each
+match, reject it (ask for a short reason), or keep it as an alternative: a
+similar product, like another size or colour. A new category goes on the list
+first. If the user corrects the product, like "it's 30ml", fix the name and check
+the matches again.
 
-Suggest one category from `data/categories.json` for what the product is, even
-when no other shop sells it, and ask the user to confirm it. If the user wants one
-that isn't on the list, they add it to the list first.
+The `image` is the address of a shop's photo, from the first kept match with a
+good one. Download each photo into a new, empty temporary folder, look at it, and
+delete it: it must clearly show this product, in its shade or colour where it
+can, not only a model, swatch or set, with no placeholder, banner or price. If
+no match has a good one, ask for the photo's address on the screenshot's shop.
 
-Suggest a `highlight` too: the words of the name that say what the product is,
-like `Concealer`, `Lip Kit` or `Daily Diary`, which the page shows in bold. Keep
-it short, and copy it exactly as it's written in the name. The user confirms it
-with the category.
-
-If the user corrects the product, like "it's 30ml", fix the name and check the
-matches again.
-
-The product's `image` is the address of a shop's photo of it, which the page
-links to. Take it from the first kept match that has one, but never from an
-alternative: that's a different product. If none has one, ask the user for the
-address of the photo on the screenshot's shop, like the one "Copy image address"
-gives. If they have none, save the product without an `image`.
-
-Look at the photo before you save it: download it into a new, empty temporary
-folder, view it, then delete it. A good photo:
-
-- shows this product, in its shade, colour or size where the photo can show it
-- shows the product itself, clearly, not only a model, a swatch, a texture, a
-  room or a set it comes in
-- is sharp, and has no "image coming soon" placeholder, and no banner or price
-  over it
-
-If it isn't good, try the next kept match's photo. If none is good, save the
-product without an `image`, and tell the user why. Show the photo you picked, or
-why there's none, with the matches you show the user.
-
-Save the screenshot offer and each kept match's `offer`, unchanged. `foundAt` is
-the screenshot's shop, and `ean` is from the screenshot or a kept match, if any,
-but never from an alternative, like the `image`. Give an alternative's offer a `differs` that says
-everything that's different, like `"2026 model, Graphite"`:
+Save the screenshot offer and each kept match's `offer` unchanged. `foundAt` is
+the screenshot's shop. Take `ean` and `image` from the screenshot or a kept match,
+never an alternative, and give an alternative's offer a `differs` that says all
+that's different, like `"2026 model, Graphite"`. Leave out what you can't get.
 
 ```bash
 go run ./cmd/shop-pop add <<'JSON'
-{ "name": "...", "highlight": "Balm", "category": "Skincare", "ean": "...", "image": "https://...", "foundAt": "boots", "offers": [...] }
+{ "name": "...", "highlight": "Balm", "category": "Skincare", "ean": "...", "image": "...", "foundAt": "boots", "offers": [...] }
 JSON
 ```
 
-Show the user the `commit` message it prints. Don't commit. If `add` fails, fix
-the product and run it again.
+Show the `commit` message it prints, but don't commit. If `add` fails, fix the
+product and run it again.
 
 ## 4. Log the verdicts
 
-Add one line per match to the end of `docs/shop-add.md`. The status is
-`accepted`, `rejected` or `alternative`, and the product is the saved file's name
-without `.json`. The reason is the user's words for a rejection, `differs` for an
-alternative, and empty for a match that's accepted:
+Add a line per match to the end of `docs/shop-add.md`: the product is the saved
+file's name without `.json`, the status `accepted`, `rejected` or `alternative`,
+and the reason the user's words, the `differs`, or empty:
 
 ```
 - 2026-12-14 | la-roche-posay-cicaplast-balm-b5-40ml | johnlewis | <url> | likely | rejected | 100ml, not 40ml
