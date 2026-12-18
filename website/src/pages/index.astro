@@ -180,6 +180,10 @@ function shopTagsOf(product: (typeof products)[number]) {
                                   rel="noopener"
                                 >
                                   {offer.shop}
+                                  <span class="unseen">
+                                    {" "}
+                                    (opens in a new tab)
+                                  </span>
                                 </a>
                               ) : (
                                 offer.shop
@@ -920,9 +924,14 @@ function shopTagsOf(product: (typeof products)[number]) {
     text-underline-offset: 0.2em;
   }
 
-  /* The text after the slash is what a screen reader says. */
-  .offer a::after {
-    content: " ↗" / " (opens in a new tab)";
+  /* Read by screen readers but not shown. */
+  .unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .badge {
