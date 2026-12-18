@@ -49,6 +49,16 @@ browsers don't load a lazy image while its popover is hidden, so it downloads on
 when opened. It has `referrerpolicy="no-referrer"`, since some image servers refuse
 photos shown on other sites by the address they're shown from.
 
+**One box for every photo.** Shops' photos range from a few hundred to thousands
+of pixels across. The page fits each into the same box, at most 24rem across and
+high and smaller on a short screen, with `object-fit: contain`, so none is cut
+off or stretched, and the popover doesn't jump while the photo loads.
+
+**The agent judges each photo before saving it.** A shop's first photo is
+sometimes a model, a swatch, a set or a placeholder. `/shop-add` looks at the
+photo, takes the next kept match's if it isn't good, and saves none rather than a
+bad one.
+
 **Backfill once, from what's already saved.** A product with a kept fetched offer
 gets its photo by fetching that offer's link again and taking the listing's
 `image`, through `add` so it's checked like any other. A product with only a
