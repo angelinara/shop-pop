@@ -117,6 +117,7 @@ func TestFetch(t *testing.T) {
 	want := `[{
 		"name": "Medik8 Hydr8 B5 Intense Hyaluronic Acid with NMF Replenish & Boost Serum, 30ml",
 		"ean": "818625023836",
+		"image": "https://media.johnlewiscontent.com/i/JohnLewis/109272591",
 		"offer": {"retailer": "shop", "source": "fetched", "url": "` + srv.URL + `/p/1", "pricePence": 6000}
 	}]`
 	assert.JSONEq(t, want, stdout.String())

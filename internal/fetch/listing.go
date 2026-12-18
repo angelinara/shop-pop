@@ -14,6 +14,7 @@ import (
 type Listing struct {
 	Name  string        `json:"name"`
 	EAN   string        `json:"ean,omitempty"`
+	Image string        `json:"image,omitempty"` // address of its photo on the shop's image server
 	Offer product.Offer `json:"offer"`
 }
 
@@ -50,7 +51,7 @@ func isProductType(t any) bool {
 }
 
 // readListings returns the listing of each of p's sizes, or of p itself if it has
-// none. A size with no name gets p's.
+// none. A size with no name or photo gets p's.
 func readListings(p node, retailer, pageURL string) []Listing {
 	var listings []Listing
 
@@ -63,6 +64,10 @@ func readListings(p node, retailer, pageURL string) []Listing {
 		listing := readListing(variant, retailer, pageURL)
 		if listing.Name == "" {
 			listing.Name = text(p["name"])
+		}
+
+		if listing.Image == "" {
+			listing.Image = photoOf(p)
 		}
 
 		listings = append(listings, listing)
@@ -88,8 +93,9 @@ func readListing(p node, retailer, pageURL string) Listing {
 	)
 
 	return Listing{
-		Name: text(p["name"]),
-		EAN:  ean,
+		Name:  text(p["name"]),
+		EAN:   ean,
+		Image: photoOf(p),
 		Offer: product.Offer{
 			Retailer:   retailer,
 			Source:     product.Fetched,
@@ -97,6 +103,26 @@ func readListing(p node, retailer, pageURL string) Listing {
 			PricePence: pricePence(offer),
 		},
 	}
+}
+
+// photoOf returns the address of p's first photo, or "" if it has none. Its image
+// may be an address, an ImageObject, or a list of either.
+func photoOf(p node) string {
+	images := asList(p["image"])
+	if len(images) == 0 {
+		return ""
+	}
+
+	first := images[0]
+
+	object, ok := first.(map[string]any)
+	if ok {
+		return firstText(object["contentUrl"], object["url"])
+	}
+
+	address, _ := first.(string)
+
+	return address
 }
 
 // onlyOffer returns p's offer. It's empty if p has none, or has several, because

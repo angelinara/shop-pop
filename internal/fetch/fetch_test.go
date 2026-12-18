@@ -43,6 +43,17 @@ func TestExtractSavedPages(t *testing.T) {
 		spaceNK    = "https://www.spacenk.com/uk/skincare/lipcare/lip-balm/lip-sleeping-mask-UK200051055.html"
 		selfridges = "https://www.selfridges.com/GB/en/product/the-ordinary-hyaluronic-acid-2-b5_R04282312/"
 		balm       = "La Roche-Posay Cicaplast Balm B5 Multi-Purpose Repairing Balm 40ml"
+
+		thg        = "https://main.thgimages.com/?url=https://static.thcdn.com/productimg/original/"
+		thgSize    = ".jpg&format=webp&width=1500&height=1500&fit=cover"
+		asosPhoto  = "https://images.asos-media.com/products/dr-jart-cicapair-gentle-foam-cleanser-150ml/208601718-1-nocolour"
+		jlPhoto    = "https://media.johnlewiscontent.com/i/JohnLewis/109272591"
+		spaceNKPic = "https://www.spacenk.com/on/demandware.static/-/Sites-spacenkmastercatalog/default/dwad12aec0/products/LANEIGE/UK200051055_LANEIGE.jpg"
+		look40     = thg + "13938507-1255335527984675" + thgSize
+		look100    = thg + "13938508-3695335528324410" + thgSize
+		cult40     = thg + "13938507-1305227180783374" + thgSize
+		cult100    = thg + "13938508-1485227181179494" + thgSize
+		selfPhoto  = "https://images.selfridges.com/is/image/selfridges/R04282312_M"
 	)
 
 	tests := []struct {
@@ -58,7 +69,7 @@ func TestExtractSavedPages(t *testing.T) {
 			page: "asos-product.html",
 			url:  asos,
 			want: []Listing{
-				{Name: "Dr. Jart+ Cicapair Gentle Foam Cleanser 150ml", Offer: offer("asos", asos, 0)},
+				{Name: "Dr. Jart+ Cicapair Gentle Foam Cleanser 150ml", Image: asosPhoto, Offer: offer("asos", asos, 0)},
 			},
 		},
 		{
@@ -70,6 +81,7 @@ func TestExtractSavedPages(t *testing.T) {
 				{
 					Name:  "Medik8 Hydr8 B5 Intense Hyaluronic Acid with NMF Replenish & Boost Serum, 30ml",
 					EAN:   "818625023836",
+					Image: jlPhoto,
 					Offer: offer("johnlewis", johnLewis, 6000),
 				},
 			},
@@ -80,7 +92,7 @@ func TestExtractSavedPages(t *testing.T) {
 			page: "spacenk-product.html",
 			url:  spaceNK,
 			want: []Listing{
-				{Name: "LANEIGE Lip Sleeping Mask Watermelon", EAN: "8809803532549", Offer: offer("spacenk", spaceNK, 1050)},
+				{Name: "LANEIGE Lip Sleeping Mask Watermelon", EAN: "8809803532549", Image: spaceNKPic, Offer: offer("spacenk", spaceNK, 1050)},
 			},
 		},
 		{
@@ -89,7 +101,7 @@ func TestExtractSavedPages(t *testing.T) {
 			page: "lookfantastic-product.html",
 			url:  look + "?variation=13938507",
 			want: []Listing{
-				{Name: balm, Offer: offer("lookfantastic", look+"?variation=13938507", 1100)},
+				{Name: balm, Image: look40, Offer: offer("lookfantastic", look+"?variation=13938507", 1100)},
 			},
 		},
 		{
@@ -98,8 +110,8 @@ func TestExtractSavedPages(t *testing.T) {
 			page: "lookfantastic-product.html",
 			url:  look,
 			want: []Listing{
-				{Name: balm, Offer: offer("lookfantastic", look+"?variation=13938508", 1639)},
-				{Name: balm, Offer: offer("lookfantastic", look+"?variation=13938507", 1100)},
+				{Name: balm, Image: look100, Offer: offer("lookfantastic", look+"?variation=13938508", 1639)},
+				{Name: balm, Image: look40, Offer: offer("lookfantastic", look+"?variation=13938507", 1100)},
 			},
 		},
 		{
@@ -108,8 +120,8 @@ func TestExtractSavedPages(t *testing.T) {
 			page: "cultbeauty-product.html",
 			url:  cult,
 			want: []Listing{
-				{Name: balm, Offer: offer("cultbeauty", cult+"?variation=13938508", 1990)},
-				{Name: balm, Offer: offer("cultbeauty", cult+"?variation=13938507", 1100)},
+				{Name: balm, Image: cult100, Offer: offer("cultbeauty", cult+"?variation=13938508", 1990)},
+				{Name: balm, Image: cult40, Offer: offer("cultbeauty", cult+"?variation=13938507", 1100)},
 			},
 		},
 		{
@@ -118,8 +130,8 @@ func TestExtractSavedPages(t *testing.T) {
 			page: "selfridges-product.html",
 			url:  selfridges,
 			want: []Listing{
-				{Name: "Hyaluronic Acid 2% + B5 - 30ml", Offer: offer("selfridges", selfridges, 880)},
-				{Name: "Hyaluronic Acid 2% + B5 - 60ml", Offer: offer("selfridges", selfridges, 880)},
+				{Name: "Hyaluronic Acid 2% + B5 - 30ml", Image: selfPhoto, Offer: offer("selfridges", selfridges, 880)},
+				{Name: "Hyaluronic Acid 2% + B5 - 60ml", Image: selfPhoto, Offer: offer("selfridges", selfridges, 880)},
 			},
 		},
 	}
@@ -222,6 +234,58 @@ func TestExtractPrice(t *testing.T) {
 			assert.Equal(t, want, got)
 		})
 	}
+}
+
+// TestExtractPhoto checks the ways a product's photo can be written, and that the
+// first is taken.
+func TestExtractPhoto(t *testing.T) {
+	tests := []struct {
+		name  string
+		image string // the image field, or "" for none
+		want  string
+	}{
+		{"address", `,"image":"https://img.test/a.jpg"`, "https://img.test/a.jpg"},
+		{"list", `,"image":["https://img.test/a.jpg","https://img.test/b.jpg"]`, "https://img.test/a.jpg"},
+		{"image object", `,"image":{"@type":"ImageObject","url":"https://img.test/a.jpg"}`, "https://img.test/a.jpg"},
+		{"content url", `,"image":{"@type":"ImageObject","contentUrl":"https://img.test/a.jpg"}`, "https://img.test/a.jpg"},
+		{"empty list", `,"image":[]`, ""},
+		{"not text", `,"image":7`, ""},
+		{"none", "", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			page := `<script type="application/ld+json">{"@type":"Product","name":"Balm"` + tt.image + `}</script>`
+
+			got, err := Extract("shop", "https://shop.test/p/1", []byte(page))
+			require.NoError(t, err)
+
+			want := []Listing{{Name: "Balm", Image: tt.want, Offer: offer("shop", "https://shop.test/p/1", 0)}}
+			assert.Equal(t, want, got)
+		})
+	}
+}
+
+// TestExtractSizePhoto checks that a size keeps its own photo, and that a size
+// with none gets its product's.
+func TestExtractSizePhoto(t *testing.T) {
+	page := `<script type="application/ld+json">{
+		"@type": "ProductGroup", "name": "Balm", "image": "https://img.test/group.jpg",
+		"hasVariant": [
+			{"@type": "Product", "name": "Balm 40ml", "image": "https://img.test/40.jpg"},
+			{"@type": "Product", "name": "Balm 100ml"}
+		]
+	}</script>`
+
+	got, err := Extract("shop", "https://shop.test/p/1", []byte(page))
+	require.NoError(t, err)
+
+	link := "https://shop.test/p/1"
+	want := []Listing{
+		{Name: "Balm 40ml", Image: "https://img.test/40.jpg", Offer: offer("shop", link, 0)},
+		{Name: "Balm 100ml", Image: "https://img.test/group.jpg", Offer: offer("shop", link, 0)},
+	}
+	assert.Equal(t, want, got)
 }
 
 // TestExtractNoProduct checks that pages without a JSON-LD product, such as

@@ -1,8 +1,8 @@
 ## 1. Fetch
 
-- [ ] 1.1 Add `Image` to `Listing` and read it in `readListing` from the JSON-LD `image`, taking the first of a list
-- [ ] 1.2 Give a size with no `image` its product's, in `readListings`
-- [ ] 1.3 Test the single, list, size and missing cases against the pages in `testdata/`
+- [x] 1.1 Add `Image` to `Listing` and read it in `readListing` from the JSON-LD `image`, taking the first of a list
+- [x] 1.2 Give a size with no `image` its product's, in `readListings`
+- [x] 1.3 Test the single, list, size and missing cases against the pages in `testdata/`
 
 ## 2. Product
 
