@@ -97,6 +97,19 @@ alternative: that's a different product. If none has one, ask the user for the
 address of the photo on the screenshot's shop, like the one "Copy image address"
 gives. If they have none, save the product without an `image`.
 
+Look at the photo before you save it: download it into a new, empty temporary
+folder, view it, then delete it. A good photo:
+
+- shows this product, in its shade, colour or size where the photo can show it
+- shows the product itself, clearly, not only a model, a swatch, a texture, a
+  room or a set it comes in
+- is sharp, and has no "image coming soon" placeholder, and no banner or price
+  over it
+
+If it isn't good, try the next kept match's photo. If none is good, save the
+product without an `image`, and tell the user why. Show the photo you picked, or
+why there's none, with the matches you show the user.
+
 Save the screenshot offer and each kept match's `offer`, unchanged. `foundAt` is
 the screenshot's shop, and `ean` is from the screenshot or a kept match, if any,
 but never from an alternative, like the `image`. Give an alternative's offer a `differs` that says
