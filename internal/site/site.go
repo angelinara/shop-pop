@@ -15,6 +15,7 @@ type Product struct {
 	Bold     string  `json:"bold"`  // the highlight, shown in bold, or ""
 	End      string  `json:"end"`   // the name after its highlight
 	Category string  `json:"category"`
+	Image    string  `json:"image"` // https address of its photo, or ""
 	Price    string  `json:"price"` // its lowest price, like "£9.60"
 	Note     string  `json:"note"`  // "" if its prices can be compared
 	Offers   []Offer `json:"offers"`
@@ -64,6 +65,7 @@ func buildProduct(p product.Product, names map[string]string) Product {
 		Bold:     bold,
 		End:      end,
 		Category: p.Category,
+		Image:    p.Image,
 		Price:    priceText(lowest),
 	}
 	if !canCompare {

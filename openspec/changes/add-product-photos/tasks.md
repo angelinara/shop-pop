@@ -12,7 +12,7 @@
 
 ## 3. Export
 
-- [ ] 3.1 Add `image` to the exported product, `""` when there's none, with a test
+- [x] 3.1 Add `image` to the exported product, `""` when there's none, with a test
 
 ## 4. Page
 
