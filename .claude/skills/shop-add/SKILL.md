@@ -49,7 +49,7 @@ go run ./cmd/shop-pop fetch <url>
 It prints the product, with an offer ready to save:
 
 ```json
-[{ "name": "...", "ean": "...", "offer": { ... } }]
+[{ "name": "...", "ean": "...", "image": "...", "offer": { ... } }]
 ```
 
 If it prints several sizes, pick the right one by its name, or by the product
@@ -84,14 +84,20 @@ with the category.
 If the user corrects the product, like "it's 30ml", fix the name and check the
 matches again.
 
+The product's `image` is the address of a shop's photo of it, which the page
+links to. Take it from the first kept match that has one, but never from an
+alternative: that's a different product. If none has one, ask the user for the
+address of the photo on the screenshot's shop, like the one "Copy image address"
+gives. If they have none, save the product without an `image`.
+
 Save the screenshot offer and each kept match's `offer`, unchanged. `foundAt` is
 the screenshot's shop, and `ean` is from the screenshot or a kept match, if any,
-but never from an alternative. Give an alternative's offer a `differs` that says
+but never from an alternative, like the `image`. Give an alternative's offer a `differs` that says
 everything that's different, like `"2026 model, Graphite"`:
 
 ```bash
 go run ./cmd/shop-pop add <<'JSON'
-{ "name": "...", "highlight": "Balm", "category": "Skincare", "ean": "...", "foundAt": "boots", "offers": [...] }
+{ "name": "...", "highlight": "Balm", "category": "Skincare", "ean": "...", "image": "https://...", "foundAt": "boots", "offers": [...] }
 JSON
 ```
 
