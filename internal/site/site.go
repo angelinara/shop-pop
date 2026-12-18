@@ -16,7 +16,7 @@ type Product struct {
 	End      string  `json:"end"`   // the name after its highlight
 	Category string  `json:"category"`
 	Price    string  `json:"price"` // its lowest price, like "£9.60"
-	Note     string  `json:"note"`  // "" if its prices can be compared
+	Note     string  `json:"note"`  // "Alternative products" if it has an alternative and no prices to compare, or ""
 	Offers   []Offer `json:"offers"`
 }
 
@@ -66,8 +66,9 @@ func buildProduct(p product.Product, names map[string]string) Product {
 		Category: p.Category,
 		Price:    priceText(lowest),
 	}
-	if !canCompare {
-		built.Note = "No price comparison available"
+	// With nothing to compare, an alternative is all there is to point out.
+	if !canCompare && hasAlternative(offers) {
+		built.Note = "Alternative products"
 	}
 
 	for _, o := range offers {
@@ -128,6 +129,18 @@ func lowestPrice(offers []product.Offer) (*int, int) {
 func hasHigherPrice(offers []product.Offer, lowest int) bool {
 	for _, o := range offers {
 		if hasOwnPrice(o) && *o.PricePence > lowest {
+			return true
+		}
+	}
+
+	return false
+}
+
+// hasAlternative reports whether any offer is for a similar product, not the
+// product itself.
+func hasAlternative(offers []product.Offer) bool {
+	for _, o := range offers {
+		if o.Differs != "" {
 			return true
 		}
 	}

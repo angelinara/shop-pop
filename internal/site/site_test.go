@@ -123,9 +123,9 @@ func TestBuildNoProducts(t *testing.T) {
 
 // TestCheapest checks which offers have the lowest price, which are marked
 // cheapest because another price is higher, and that a product with fewer than
-// two prices to compare says so.
+// two prices to compare points out its alternatives, if it has any.
 func TestCheapest(t *testing.T) {
-	const noComparison = "No price comparison available"
+	const alternatives = "Alternative products"
 
 	tests := []struct {
 		name     string
@@ -163,28 +163,25 @@ func TestCheapest(t *testing.T) {
 			offers:   []product.Offer{fetched("a", 960)},
 			lowest:   []bool{false},
 			cheapest: []bool{false},
-			note:     noComparison,
 		},
 		{
 			name:     "one price",
 			offers:   []product.Offer{fetched("a", 960), fetched("b", 0)},
 			lowest:   []bool{false, false},
 			cheapest: []bool{false, false},
-			note:     noComparison,
 		},
 		{
 			name:     "one price and an alternative",
 			offers:   []product.Offer{fetched("a", 960), alternative("b", 500)},
 			lowest:   []bool{false, false},
 			cheapest: []bool{false, false},
-			note:     noComparison,
+			note:     alternatives,
 		},
 		{
 			name:     "no prices",
 			offers:   []product.Offer{fetched("a", 0), fetched("b", 0)},
 			lowest:   []bool{false, false},
 			cheapest: []bool{false, false},
-			note:     noComparison,
 		},
 	}
 
@@ -208,7 +205,7 @@ func TestCheapest(t *testing.T) {
 			// Cheapest needs another price that's higher.
 			assert.Equal(t, tt.cheapest, cheapest)
 
-			// The note says when there's nothing to compare.
+			// The note points out alternatives when there's nothing to compare.
 			assert.Equal(t, tt.note, page[0].Note)
 		})
 	}
