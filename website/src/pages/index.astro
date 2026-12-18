@@ -994,10 +994,13 @@ function shopTagsOf(product: (typeof products)[number]) {
     color: var(--ink);
   }
 
+  /* Every photo, whatever its size, fits the same box: at most 24rem across and
+     high, and smaller on a short screen. The box keeps its size while the photo
+     loads, so the popover doesn't jump. */
   .photo img {
     display: block;
-    max-width: 100%;
-    max-height: calc(100vh - 10rem);
+    width: 100%;
+    height: min(24rem, calc(100vh - 10rem));
     margin: 0 auto 1rem;
     border-radius: 0.75rem;
     object-fit: contain;
