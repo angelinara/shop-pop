@@ -1,0 +1,24 @@
+{
+  "name": "Kosas Soulgazer Lengthening + Lifting Peptide Mascara 6.5ml",
+  "highlight": "Mascara",
+  "category": "Makeup",
+  "ean": "8100218977452",
+  "image": "https://main.thgimages.com/?url=https://static.thcdn.com/productimg/original/17027695-3365257478488926.jpg\u0026format=webp\u0026width=1500\u0026height=1500\u0026fit=cover",
+  "foundAt": "cultbeauty",
+  "offers": [
+    {
+      "retailer": "cultbeauty",
+      "source": "fetched",
+      "url": "https://www.cultbeauty.co.uk/p/kosas-soulgazer-lengthening-lifting-peptide-mascara-6.5-ml/17027695/?variation=17027695",
+      "pricePence": 1500,
+      "checked": "2026-12-21"
+    },
+    {
+      "retailer": "spacenk",
+      "source": "fetched",
+      "url": "https://www.spacenk.com/uk/makeup/eyes/mascara/soulgazer-mascara-travel-size-MUK200057908.html",
+      "pricePence": 1500,
+      "checked": "2026-12-21"
+    }
+  ]
+}
