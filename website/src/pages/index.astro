@@ -970,12 +970,16 @@ function shopTagsOf(product: (typeof products)[number]) {
   /* A light arrow after a shop's link. Screen readers skip it: the hidden text
      says it opens a new tab. */
   .offer a::after {
-    content: "↗" / "";
+    /* Drawn, not a character: phones show "↗" as an emoji. */
+    content: "" / "";
     /* inline-block keeps the link's underline off the arrow. */
     display: inline-block;
-    margin-left: 0.25em;
-    color: var(--soft-ink);
-    font-size: 0.75em;
+    width: 0.6em;
+    height: 0.6em;
+    margin-left: 0.3em;
+    background-color: var(--soft-ink);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 8 8 2M3.5 2H8v4.5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
   }
 
   /* See photo sits quietly under the product's name. */
