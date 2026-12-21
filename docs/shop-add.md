@@ -26,3 +26,5 @@ Columns: date | product | retailer | candidate | confidence | status | reason
 - 2026-12-18 | elemis-pro-collagen-rose-cleansing-balm-20g | asos | https://www.asos.com/elemis/elemis-travel-size-pro-collagen-rose-cleansing-balm-20g/prd/205989763 | likely | accepted | 
 - 2026-12-18 | la-roche-posay-cicaplast-baume-lips-7-5ml | cultbeauty | https://www.cultbeauty.co.uk/p/la-roche-posay-cicaplast-baume-lips-7.5ml/11091818/ | likely | accepted | 
 - 2026-12-18 | moroccanoil-weightless-hydrating-mask-250ml | amazon | https://www.amazon.co.uk/dp/B00G6JOFOG | likely | alternative | 75ml
+- 2026-12-21 | weleda-skin-food-lip-stick-5g | lookfantastic | https://www.lookfantastic.com/p/weleda-skin-food-lip-butter-8ml/12013998/ | unsure | alternative | Lip Butter 8ml tube, not a stick
+- 2026-12-21 | weleda-skin-food-lip-stick-5g | cultbeauty | https://www.cultbeauty.co.uk/p/weleda-skin-food-lip-butter-8ml/12013998/ | unsure | alternative | Lip Butter 8ml tube, not a stick

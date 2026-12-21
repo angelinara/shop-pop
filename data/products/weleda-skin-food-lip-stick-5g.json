@@ -1,0 +1,32 @@
+{
+  "name": "Weleda Skin Food Lip Stick 5g",
+  "highlight": "Lip Stick",
+  "category": "Skincare",
+  "image": "https://images.hollandandbarrettimages.co.uk/productimages/HB/724/079877_A.png",
+  "foundAt": "hollandandbarrett",
+  "offers": [
+    {
+      "retailer": "hollandandbarrett",
+      "source": "screenshot",
+      "url": "https://www.hollandandbarrett.com/shop/product/weleda-skin-food-lip-stick-5g-6100010138",
+      "pricePence": 371,
+      "checked": "2026-12-21"
+    },
+    {
+      "retailer": "lookfantastic",
+      "source": "fetched",
+      "url": "https://www.lookfantastic.com/p/weleda-skin-food-lip-butter-8ml/12013998/",
+      "pricePence": 775,
+      "differs": "Lip Butter 8ml tube, not a stick",
+      "checked": "2026-12-21"
+    },
+    {
+      "retailer": "cultbeauty",
+      "source": "fetched",
+      "url": "https://www.cultbeauty.co.uk/p/weleda-skin-food-lip-butter-8ml/12013998/",
+      "pricePence": 775,
+      "differs": "Lip Butter 8ml tube, not a stick",
+      "checked": "2026-12-21"
+    }
+  ]
+}
