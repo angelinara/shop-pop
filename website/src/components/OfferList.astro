@@ -1,0 +1,118 @@
+---
+// The shops in a product's pop-up, each with its price in a pill: pink for the
+// card's price, blue for an alternative, latte for any other.
+import type products from "../../products.json";
+
+type Offer = (typeof products)[number]["offers"][number];
+
+interface Props {
+  offers: Offer[];
+  alternatives?: boolean;
+}
+
+const { offers, alternatives = false } = Astro.props;
+---
+
+<ul class:list={["offers", { alternatives }]}>
+  {offers.map((offer) => (
+    <li class="offer">
+      <div>
+        {offer.url ? (
+          <a href={offer.url} target="_blank" rel="noopener">
+            {offer.shop}
+            <span class="unseen"> (opens in a new tab)</span>
+          </a>
+        ) : (
+          offer.shop
+        )}
+        <p class="notes">
+          {offer.note && <span>{offer.note}</span>}
+          <span>Checked {offer.checked}</span>
+        </p>
+      </div>
+      <span class:list={["price", { lowest: offer.lowest }]}>
+        {offer.price}
+      </span>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .offers {
+    margin: 0.25rem 0 1rem;
+    padding: 0;
+    list-style: none;
+    text-align: left;
+  }
+
+  .offer {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.625rem 0;
+    font-size: 1.0625rem;
+  }
+
+  .offer + .offer {
+    border-top: 2px dotted var(--line);
+  }
+
+  .offer a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+  }
+
+  /* Read by screen readers but not shown. */
+  .unseen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* A light arrow after a shop's link. Screen readers skip it: the hidden text
+     says it opens a new tab. */
+  .offer a::after {
+    /* Drawn, not a character: phones show "↗" as an emoji. */
+    content: "" / "";
+    /* inline-block keeps the link's underline off the arrow. */
+    display: inline-block;
+    width: 0.6em;
+    height: 0.6em;
+    margin-left: 0.3em;
+    background-color: var(--soft-ink);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 8 8 2M3.5 2H8v4.5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+
+  .notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin: 0;
+    color: var(--soft-ink);
+    font-size: 0.9375rem;
+  }
+
+  /* Every price is a pill. Latte unless it's the card's price or an alternative. */
+  .price {
+    flex-shrink: 0;
+    align-self: flex-start;
+    padding: 0.125rem 0.625rem;
+    border-radius: 1rem;
+    background: var(--latte);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .price.lowest {
+    background: var(--pink);
+  }
+
+  .alternatives .price {
+    background: var(--plate-blue);
+  }
+</style>

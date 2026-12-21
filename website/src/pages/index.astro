@@ -2,6 +2,7 @@
 // Go decides what's shown: `shop-pop export` writes products.json before each build.
 import products from "../../products.json";
 import categories from "../../../data/categories.json";
+import OfferList from "../components/OfferList.astro";
 import Table from "../components/Table.astro";
 import Windowsill from "../components/Windowsill.astro";
 import { siteName } from "../lib/site";
@@ -49,13 +50,21 @@ const ranked = categories
 const groups = placeAfter(ranked, "Work", "Tech");
 
 // shops holds every shop with an offer, A to Z, for the Shops menu.
-const offerShops = products.flatMap((p) => p.offers.map((o) => o.shop));
+const offerShops = products.flatMap((p) => shopsOf(p));
 const shops = [...new Set(offerShops)].sort();
+
+// shopsOf returns the shops with an offer for a product, alternatives included.
+function shopsOf(product: (typeof products)[number]) {
+  const offers = [...product.offers, ...product.alternatives];
+  return offers.map((o) => o.shop);
+}
 
 // shopTagsOf returns the shops a product is sold in, as the page's addresses
 // name them, like "shop-john-lewis shop-boots".
 function shopTagsOf(product: (typeof products)[number]) {
-  return product.offers.map((o) => `shop-${tagOf(o.shop)}`).join(" ");
+  return shopsOf(product)
+    .map((shop) => `shop-${tagOf(shop)}`)
+    .join(" ");
 }
 ---
 
@@ -168,7 +177,6 @@ function shopTagsOf(product: (typeof products)[number]) {
                       aria-labelledby={`name-${i}`}
                     >
                       <h2 id={`name-${i}`}>{product.name}</h2>
-                      {product.note && <p class="quiet">{product.note}</p>}
                       {product.image && (
                         <button
                           type="button"
@@ -178,41 +186,17 @@ function shopTagsOf(product: (typeof products)[number]) {
                           See photo
                         </button>
                       )}
-                      <ul class="offers">
-                        {product.offers.map((offer) => (
-                          <li class="offer">
-                            <div>
-                              {offer.url ? (
-                                <a
-                                  href={offer.url}
-                                  target="_blank"
-                                  rel="noopener"
-                                >
-                                  {offer.shop}
-                                  <span class="unseen">
-                                    {" "}
-                                    (opens in a new tab)
-                                  </span>
-                                </a>
-                              ) : (
-                                offer.shop
-                              )}
-                              {offer.cheapest && (
-                                <strong class="badge">Cheapest</strong>
-                              )}
-                              <p class="quiet notes">
-                                {offer.note && <span>{offer.note}</span>}
-                                <span>Checked {offer.checked}</span>
-                              </p>
-                            </div>
-                            <span
-                              class:list={["price", { lowest: offer.lowest }]}
-                            >
-                              {offer.price}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
+                      <h3 class="group-name">This product</h3>
+                      <OfferList offers={product.offers} />
+                      {product.alternatives.length > 0 && (
+                        <>
+                          <h3 class="group-name">Alternatives</h3>
+                          <OfferList
+                            offers={product.alternatives}
+                            alternatives
+                          />
+                        </>
+                      )}
                       <button
                         type="button"
                         class="pill"
@@ -517,6 +501,7 @@ function shopTagsOf(product: (typeof products)[number]) {
     --paper: #fffaf3;
     --latte: #efdfcd;
     --pink: #ecccc6;
+    --plate-blue: #dbe9f3; /* the plate's centre in the table picture */
     --line: #dcc6b2;
     --serif: Cochin, Baskerville, "Libre Baskerville", "Times New Roman", serif;
   }
@@ -935,53 +920,6 @@ function shopTagsOf(product: (typeof products)[number]) {
     text-wrap: balance;
   }
 
-  .offers {
-    margin: 0.5rem 0 1rem;
-    text-align: left;
-  }
-
-  .offer {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.625rem 0;
-    font-size: 1.0625rem;
-  }
-
-  .offer + .offer {
-    border-top: 2px dotted var(--line);
-  }
-
-  .offer a {
-    color: inherit;
-    text-underline-offset: 0.2em;
-  }
-
-  /* Read by screen readers but not shown. */
-  .unseen {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  /* A light arrow after a shop's link. Screen readers skip it: the hidden text
-     says it opens a new tab. */
-  .offer a::after {
-    /* Drawn, not a character: phones show "↗" as an emoji. */
-    content: "" / "";
-    /* inline-block keeps the link's underline off the arrow. */
-    display: inline-block;
-    width: 0.6em;
-    height: 0.6em;
-    margin-left: 0.3em;
-    background-color: var(--soft-ink);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 8 8 2M3.5 2H8v4.5'/%3E%3C/svg%3E")
-      center / contain no-repeat;
-  }
-
   /* See photo sits quietly under the product's name. */
   .quiet-link {
     margin-top: 0.25rem;
@@ -1010,31 +948,14 @@ function shopTagsOf(product: (typeof products)[number]) {
     object-fit: contain;
   }
 
-  .badge {
-    margin-left: 0.5rem;
-    padding: 0.125rem 0.625rem;
-    border-radius: 1rem;
-    background: var(--pink);
+  /* A heading over each group of shops in the pop-up. */
+  .group-name {
+    margin: 1rem 0 0;
+    color: var(--soft-ink);
     font-size: 0.8125rem;
-  }
-
-  .notes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1rem;
-  }
-
-  .price {
-    flex-shrink: 0;
     font-weight: 600;
-    font-variant-numeric: lining-nums tabular-nums;
-  }
-
-  .price.lowest {
-    align-self: flex-start;
-    padding: 0.125rem 0.625rem;
-    border-radius: 1rem;
-    background: var(--pink);
-    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
   }
 </style>
