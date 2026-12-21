@@ -3,6 +3,8 @@
 package site
 
 import (
+	"cmp"
+	"slices"
 	"strings"
 	"time"
 
@@ -11,26 +13,27 @@ import (
 
 // Product is one product on the page.
 type Product struct {
-	Name     string  `json:"name"`
-	Start    string  `json:"start"` // the name up to its highlight, or the whole name
-	Bold     string  `json:"bold"`  // the highlight, shown in bold, or ""
-	End      string  `json:"end"`   // the name after its highlight
-	Category string  `json:"category"`
-	Image    string  `json:"image"` // https address of its photo, or ""
-	Price    string  `json:"price"` // its lowest price, like "£9.60"
-	Note     string  `json:"note"`  // "Alternative products" if it has an alternative and no prices to compare, or ""
-	Offers   []Offer `json:"offers"`
+	Name     string `json:"name"`
+	Start    string `json:"start"` // the name up to its highlight, or the whole name
+	Bold     string `json:"bold"`  // the highlight, shown in bold, or ""
+	End      string `json:"end"`   // the name after its highlight
+	Category string `json:"category"`
+	Image    string `json:"image"` // https address of its photo, or ""
+	Price    string `json:"price"` // its lowest price, like "£9.60"
+	// Offers are the shops selling the product itself, cheapest first.
+	Offers []Offer `json:"offers"`
+	// Alternatives are the shops selling something similar, cheapest first.
+	Alternatives []Offer `json:"alternatives"`
 }
 
 // Offer is one shop's listing on the page.
 type Offer struct {
-	Shop     string `json:"shop"`
-	Price    string `json:"price"`    // like "£9.60"
-	Lowest   bool   `json:"lowest"`   // its price is the lowest of two or more
-	Cheapest bool   `json:"cheapest"` // the lowest, and another price is higher
-	Note     string `json:"note"`     // "" if there's nothing to say
-	URL      string `json:"url"`      // "" if there's no link
-	Checked  string `json:"checked"`  // UK style, like "16-12-2026"
+	Shop    string `json:"shop"`
+	Price   string `json:"price"`   // like "£9.60"
+	Lowest  bool   `json:"lowest"`  // its price is the lowest, the one the card shows
+	Note    string `json:"note"`    // "" if there's nothing to say
+	URL     string `json:"url"`     // "" if there's no link
+	Checked string `json:"checked"` // UK style, like "16-12-2026"
 }
 
 // Build returns the page's products, in the order given. Each must have passed
@@ -53,41 +56,74 @@ func Build(products []product.Product, retailers []product.Retailer) []Product {
 
 // buildProduct returns p as the page shows it. names holds each shop's name by id.
 func buildProduct(p product.Product, names map[string]string) Product {
-	offers := p.Offers
-	lowest, count := lowestPrice(offers)
-	canCompare := count >= 2
-	differ := canCompare && hasHigherPrice(offers, *lowest)
+	own, similar := splitOffers(p.Offers)
+	slices.SortStableFunc(own, byPrice)
+	slices.SortStableFunc(similar, byPrice)
 
+	lowest := lowestPrice(own)
 	start, bold, end := splitName(p.Name, p.Highlight)
 
-	built := Product{
-		Name:     p.Name,
-		Start:    start,
-		Bold:     bold,
-		End:      end,
-		Category: p.Category,
-		Image:    p.Image,
-		Price:    priceText(lowest),
+	return Product{
+		Name:         p.Name,
+		Start:        start,
+		Bold:         bold,
+		End:          end,
+		Category:     p.Category,
+		Image:        p.Image,
+		Price:        priceText(lowest),
+		Offers:       buildOffers(own, lowest, names),
+		Alternatives: buildOffers(similar, nil, names),
 	}
-	// With nothing to compare, an alternative is all there is to point out.
-	if !canCompare && hasAlternative(offers) {
-		built.Note = "Alternative products"
-	}
+}
+
+// splitOffers returns the offers for the product itself, then those for
+// something similar.
+func splitOffers(offers []product.Offer) ([]product.Offer, []product.Offer) {
+	own := []product.Offer{}
+	similar := []product.Offer{}
 
 	for _, o := range offers {
-		isLowest := canCompare && hasOwnPrice(o) && *o.PricePence == *lowest
+		if o.Differs == "" {
+			own = append(own, o)
+		} else {
+			similar = append(similar, o)
+		}
+	}
+
+	return own, similar
+}
+
+// byPrice orders offers cheapest first, with those that have no price last.
+func byPrice(a, b product.Offer) int {
+	switch {
+	case a.PricePence == nil && b.PricePence == nil:
+		return 0
+	case a.PricePence == nil:
+		return 1
+	case b.PricePence == nil:
+		return -1
+	}
+
+	return cmp.Compare(*a.PricePence, *b.PricePence)
+}
+
+// buildOffers returns offers as the page shows them, marking those priced at
+// lowest. lowest is nil when none should be marked.
+func buildOffers(offers []product.Offer, lowest *int, names map[string]string) []Offer {
+	built := make([]Offer, 0, len(offers))
+
+	for _, o := range offers {
+		isLowest := lowest != nil && o.PricePence != nil && *o.PricePence == *lowest
 
 		offer := Offer{
-			Shop:     names[o.Retailer],
-			Price:    priceText(o.PricePence),
-			Lowest:   isLowest,
-			Cheapest: isLowest && differ,
-			Note:     note(o),
-			URL:      o.URL,
-			Checked:  ukDate(o.Checked),
+			Shop:    names[o.Retailer],
+			Price:   priceText(o.PricePence),
+			Lowest:  isLowest,
+			Note:    note(o),
+			URL:     o.URL,
+			Checked: ukDate(o.Checked),
 		}
-
-		built.Offers = append(built.Offers, offer)
+		built = append(built, offer)
 	}
 
 	return built
@@ -116,56 +152,21 @@ func splitName(name, highlight string) (string, string, string) {
 	return start, highlight, end
 }
 
-// lowestPrice returns the lowest price in pence, or nil if there's none, and how
-// many prices there are to compare.
-func lowestPrice(offers []product.Offer) (*int, int) {
+// lowestPrice returns the lowest price in pence, or nil if there's none.
+func lowestPrice(offers []product.Offer) *int {
 	var lowest *int
 
-	count := 0
-
 	for _, o := range offers {
-		if !hasOwnPrice(o) {
+		if o.PricePence == nil {
 			continue
 		}
 
 		if lowest == nil || *o.PricePence < *lowest {
 			lowest = o.PricePence
 		}
-
-		count++
 	}
 
-	return lowest, count
-}
-
-// hasHigherPrice reports whether any offer has its own price above lowest, so
-// that the lowest is really cheaper.
-func hasHigherPrice(offers []product.Offer, lowest int) bool {
-	for _, o := range offers {
-		if hasOwnPrice(o) && *o.PricePence > lowest {
-			return true
-		}
-	}
-
-	return false
-}
-
-// hasAlternative reports whether any offer is for a similar product, not the
-// product itself.
-func hasAlternative(offers []product.Offer) bool {
-	for _, o := range offers {
-		if o.Differs != "" {
-			return true
-		}
-	}
-
-	return false
-}
-
-// hasOwnPrice reports whether o has a price for the product itself, not for an
-// alternative.
-func hasOwnPrice(o product.Offer) bool {
-	return o.PricePence != nil && o.Differs == ""
+	return lowest
 }
 
 // priceText writes pence for the page, like "£9.60".
@@ -177,11 +178,11 @@ func priceText(pence *int) string {
 	return "£" + product.Pounds(*pence)
 }
 
-// note returns what to say about o: how an alternative differs, or that it's from
-// a screenshot.
+// note returns what to say about o: how an alternative differs, like "1.1ml", or
+// that it's from a screenshot.
 func note(o product.Offer) string {
 	if o.Differs != "" {
-		return "Alternative: " + o.Differs
+		return o.Differs
 	}
 
 	if o.Source == product.Screenshot {
