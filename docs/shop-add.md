@@ -28,3 +28,6 @@ Columns: date | product | retailer | candidate | confidence | status | reason
 - 2026-12-18 | moroccanoil-weightless-hydrating-mask-250ml | amazon | https://www.amazon.co.uk/dp/B00G6JOFOG | likely | alternative | 75ml
 - 2026-12-21 | weleda-skin-food-lip-stick-5g | lookfantastic | https://www.lookfantastic.com/p/weleda-skin-food-lip-butter-8ml/12013998/ | unsure | alternative | Lip Butter 8ml tube, not a stick
 - 2026-12-21 | weleda-skin-food-lip-stick-5g | cultbeauty | https://www.cultbeauty.co.uk/p/weleda-skin-food-lip-butter-8ml/12013998/ | unsure | alternative | Lip Butter 8ml tube, not a stick
+- 2026-12-21 | kosas-soulgazer-lengthening-lifting-peptide-mascara-6-5ml | spacenk | https://www.spacenk.com/uk/makeup/eyes/mascara/soulgazer-mascara-travel-size-MUK200057908.html | likely | accepted | 
+- 2026-12-21 | kosas-soulgazer-lengthening-lifting-peptide-mascara-6-5ml | cultbeauty | https://www.cultbeauty.co.uk/p/kosas-soulgazer-lengthening-lifting-peptide-mascara-6.5-ml/17027695/?variation=17027694 | unsure | rejected | only the travel size
+- 2026-12-21 | kosas-soulgazer-lengthening-lifting-peptide-mascara-6-5ml | spacenk | https://www.spacenk.com/uk/makeup/eyes/mascara/soulgazer-mascara-UK200057909.html | unsure | rejected | only the travel size
