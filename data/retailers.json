@@ -89,5 +89,10 @@
     "id": "fussy",
     "name": "Fussy",
     "domain": "www.getfussy.com"
+  },
+  {
+    "id": "coach",
+    "name": "Coach",
+    "domain": "uk.coach.com"
   }
 ]
