@@ -31,3 +31,4 @@ Columns: date | product | retailer | candidate | confidence | status | reason
 - 2026-12-21 | kosas-soulgazer-lengthening-lifting-peptide-mascara-6-5ml | spacenk | https://www.spacenk.com/uk/makeup/eyes/mascara/soulgazer-mascara-travel-size-MUK200057908.html | likely | accepted | 
 - 2026-12-21 | kosas-soulgazer-lengthening-lifting-peptide-mascara-6-5ml | cultbeauty | https://www.cultbeauty.co.uk/p/kosas-soulgazer-lengthening-lifting-peptide-mascara-6.5-ml/17027695/?variation=17027694 | unsure | rejected | only the travel size
 - 2026-12-21 | kosas-soulgazer-lengthening-lifting-peptide-mascara-6-5ml | spacenk | https://www.spacenk.com/uk/makeup/eyes/mascara/soulgazer-mascara-UK200057909.html | unsure | rejected | only the travel size
+- 2026-12-22 | fussy-natural-deodorant-refill-coconut-milk-40g | lookfantastic | https://www.lookfantastic.com/p/fussy-natural-deodorant-refill-coconut-milk-40g/16432860/?variation=16432860 | likely | accepted | 
