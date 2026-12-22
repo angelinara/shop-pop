@@ -1,0 +1,30 @@
+{
+  "name": "Fussy Natural Deodorant Refill Coconut Milk 40g",
+  "highlight": "Deodorant Refill",
+  "category": "Skincare",
+  "image": "https://main.thgimages.com/?url=https://static.thcdn.com/productimg/original/16432860-1095335735129857.jpg\u0026format=webp\u0026width=1500\u0026height=1500\u0026fit=cover",
+  "foundAt": "fussy",
+  "offers": [
+    {
+      "retailer": "fussy",
+      "source": "screenshot",
+      "url": "https://www.getfussy.com/products/deodorant?selection=cmVmaWxsc34",
+      "pricePence": 600,
+      "checked": "2026-12-22"
+    },
+    {
+      "retailer": "boots",
+      "source": "screenshot",
+      "url": "https://www.boots.com/fussy-natural-cocounut-milk-deo-refill-40g-10359579",
+      "pricePence": 500,
+      "checked": "2026-12-22"
+    },
+    {
+      "retailer": "lookfantastic",
+      "source": "fetched",
+      "url": "https://www.lookfantastic.com/p/fussy-natural-deodorant-refill-coconut-milk-40g/16432860/?variation=16432860",
+      "pricePence": 600,
+      "checked": "2026-12-22"
+    }
+  ]
+}

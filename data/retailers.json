@@ -84,5 +84,10 @@
     "id": "hollandandbarrett",
     "name": "Holland & Barrett",
     "domain": "www.hollandandbarrett.com"
+  },
+  {
+    "id": "fussy",
+    "name": "Fussy",
+    "domain": "www.getfussy.com"
   }
 ]
