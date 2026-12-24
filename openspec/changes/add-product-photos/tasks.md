@@ -28,7 +28,7 @@
 ## 6. Backfill
 
 - [x] 6.1 Give each product with a kept fetched offer its photo, by fetching that offer's link and saving the `image` through `add`
-- [ ] 6.2 Ask for the photo's address for each product with only a screenshot offer or alternatives, and save it through `add`
+- [x] 6.2 Leave each product with only a screenshot offer or alternatives without a photo, unless I give its address
 - [x] 6.3 Check that every product with a photo shows "See photo", and its photo opens
 
 ## 7. Photo size and quality
