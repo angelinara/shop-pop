@@ -62,7 +62,8 @@ bad one.
 **Backfill once, from what's already saved.** A product with a kept fetched offer
 gets its photo by fetching that offer's link again and taking the listing's
 `image`, through `add` so it's checked like any other. A product with only a
-screenshot offer, or only alternatives, needs me to give the photo's address.
+screenshot offer, or only alternatives, stays without a photo unless I give its
+address.
 
 ## Risks / Trade-offs
 
