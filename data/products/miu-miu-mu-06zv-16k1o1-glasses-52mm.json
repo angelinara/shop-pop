@@ -1,0 +1,24 @@
+{
+  "name": "Miu Miu MU 06ZV 16K1O1 Glasses 52mm",
+  "highlight": "Glasses",
+  "category": "Glasses",
+  "ean": "8056262979716",
+  "image": "https://pretavoir.co.uk/cdn/shop/files/miu-miu-mu-06zv-16k1o1-hd-1.jpg?v=1790948844\u0026width=1920",
+  "foundAt": "pretavoir",
+  "offers": [
+    {
+      "retailer": "pretavoir",
+      "source": "fetched",
+      "url": "https://pretavoir.co.uk/products/miu-miu-mu-06zv-16k1o1?variant=48032948256939",
+      "pricePence": 20700,
+      "checked": "2026-12-29"
+    },
+    {
+      "retailer": "selfridges",
+      "source": "fetched",
+      "url": "https://www.selfridges.com/GB/en/product/miu-miu-mu-06zv-rectangle-frame-acetate-optical-glasses_R04688984/",
+      "pricePence": 33900,
+      "checked": "2026-12-29"
+    }
+  ]
+}
