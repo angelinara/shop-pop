@@ -38,3 +38,5 @@ Columns: date | product | retailer | candidate | confidence | status | reason
 - 2026-12-29 | prada-pr-b54s-1bc30p-sunglasses | selfridges | https://www.selfridges.com/GB/en/product/prada-pr-b54s-rectangle-frame-metal-sunglasses_R04450540/ | unsure | rejected | black, not silver
 - 2026-12-29 | prada-pr-b54s-1bc30p-sunglasses | selfridges | https://www.selfridges.com/GB/en/product/prada-pr-b54s-rectangle-frame-metal-sunglasses_R04471801/ | unsure | rejected | gold, not silver
 - 2026-12-29 | prada-pr-b54s-1bc30p-sunglasses | johnlewis | https://www.johnlewis.com/prada-ps-b54s-mens-rectangular-sunglasses/black/p114987478 | unsure | rejected | PS B54S in black, not PR B54S in silver
+- 2026-12-29 | stanley-1913-classic-food-jar-with-spork-0-4l-sorbet-garden | stanley | https://uk.stanley1913.com/products/legendary-food-jar-spork-0-4-l | unsure | rejected | same jar, but not in Sorbet Garden
+- 2026-12-29 | stanley-1913-classic-food-jar-with-spork-0-4l-sorbet-garden | johnlewis | https://www.johnlewis.com/stanley-1913-vacuum-insulated-stainless-steel-flask-spork-400ml/rose-quartz/p112954781 | unsure | rejected | Rose Quartz, not Sorbet Garden
