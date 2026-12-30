@@ -32,3 +32,9 @@ Columns: date | product | retailer | candidate | confidence | status | reason
 - 2026-12-21 | kosas-soulgazer-lengthening-lifting-peptide-mascara-6-5ml | cultbeauty | https://www.cultbeauty.co.uk/p/kosas-soulgazer-lengthening-lifting-peptide-mascara-6.5-ml/17027695/?variation=17027694 | unsure | rejected | only the travel size
 - 2026-12-21 | kosas-soulgazer-lengthening-lifting-peptide-mascara-6-5ml | spacenk | https://www.spacenk.com/uk/makeup/eyes/mascara/soulgazer-mascara-UK200057909.html | unsure | rejected | only the travel size
 - 2026-12-22 | fussy-natural-deodorant-refill-coconut-milk-40g | lookfantastic | https://www.lookfantastic.com/p/fussy-natural-deodorant-refill-coconut-milk-40g/16432860/?variation=16432860 | likely | accepted | 
+- 2026-12-29 | miu-miu-mu-50yv-5ak1o1-glasses-50mm | selfridges | https://www.selfridges.com/GB/en/product/miu-miu-mu-50yv-rectangle-frame-metal-eyeglasses_R04647799/ | unsure | rejected | silver, not gold
+- 2026-12-29 | miu-miu-mu-01zv-16k1o1-glasses-52mm | selfridges | https://www.selfridges.com/GB/en/product/miu-miu-mu-01zv-oval-frame-acetate-eyeglasses_R04647810/ | likely | accepted | 
+- 2026-12-29 | miu-miu-mu-06zv-16k1o1-glasses-52mm | selfridges | https://www.selfridges.com/GB/en/product/miu-miu-mu-06zv-rectangle-frame-acetate-optical-glasses_R04688984/ | likely | accepted | 
+- 2026-12-29 | prada-pr-b54s-1bc30p-sunglasses | selfridges | https://www.selfridges.com/GB/en/product/prada-pr-b54s-rectangle-frame-metal-sunglasses_R04450540/ | unsure | rejected | black, not silver
+- 2026-12-29 | prada-pr-b54s-1bc30p-sunglasses | selfridges | https://www.selfridges.com/GB/en/product/prada-pr-b54s-rectangle-frame-metal-sunglasses_R04471801/ | unsure | rejected | gold, not silver
+- 2026-12-29 | prada-pr-b54s-1bc30p-sunglasses | johnlewis | https://www.johnlewis.com/prada-ps-b54s-mens-rectangular-sunglasses/black/p114987478 | unsure | rejected | PS B54S in black, not PR B54S in silver

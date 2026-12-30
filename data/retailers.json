@@ -94,5 +94,11 @@
     "id": "coach",
     "name": "Coach",
     "domain": "uk.coach.com"
+  },
+  {
+    "id": "pretavoir",
+    "name": "Pret A Voir",
+    "domain": "pretavoir.co.uk",
+    "search": "https://pretavoir.co.uk/search?q={query}"
   }
 ]
