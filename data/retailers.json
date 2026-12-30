@@ -100,5 +100,11 @@
     "name": "Pret A Voir",
     "domain": "pretavoir.co.uk",
     "search": "https://pretavoir.co.uk/search?q={query}"
+  },
+  {
+    "id": "stanley",
+    "name": "Stanley",
+    "domain": "uk.stanley1913.com",
+    "search": "https://uk.stanley1913.com/search?q={query}"
   }
 ]
