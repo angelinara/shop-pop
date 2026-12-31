@@ -14,6 +14,7 @@ import (
 // Product is one product on the page.
 type Product struct {
 	Name     string `json:"name"`
+	Slug     string `json:"slug"`  // its place in the page's address, after the #
 	Start    string `json:"start"` // the name up to its highlight, or the whole name
 	Bold     string `json:"bold"`  // the highlight, shown in bold, or ""
 	End      string `json:"end"`   // the name after its highlight
@@ -65,6 +66,7 @@ func buildProduct(p product.Product, names map[string]string) Product {
 
 	return Product{
 		Name:         p.Name,
+		Slug:         product.Slug(p.Name),
 		Start:        start,
 		Bold:         bold,
 		End:          end,
