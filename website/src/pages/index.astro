@@ -150,89 +150,104 @@ function shopTagsOf(product: (typeof products)[number]) {
             aria-labelledby={`group-${tagOf(group.name)}`}
           >
             <ul class="tiles">
-              {group.items.map((product) => {
-                const i = products.indexOf(product);
-                return (
-                  <li
-                    class="product"
-                    data-name={product.name.toLowerCase()}
-                    data-category={tagOf(product.category)}
-                    data-shops={shopTagsOf(product)}
+              {group.items.map((product) => (
+                <li
+                  class="product"
+                  data-slug={product.slug}
+                  data-name={product.name.toLowerCase()}
+                  data-category={tagOf(product.category)}
+                  data-shops={shopTagsOf(product)}
+                >
+                  <button
+                    type="button"
+                    class="tile"
+                    popovertarget={`product-${product.slug}`}
                   >
-                    <button
-                      type="button"
-                      class="tile"
-                      popovertarget={`product-${i}`}
-                    >
-                      <span class="name">
-                        {product.start}
-                        {product.bold && <b>{product.bold}</b>}
-                        {product.end}
-                      </span>
-                      <strong>{product.price}</strong>
-                    </button>
-                    <section
-                      popover
-                      id={`product-${i}`}
-                      aria-labelledby={`name-${i}`}
-                    >
-                      <h2 id={`name-${i}`}>{product.name}</h2>
+                    <span class="name">
+                      {product.start}
+                      {product.bold && <b>{product.bold}</b>}
+                      {product.end}
+                    </span>
+                    <strong>{product.price}</strong>
+                  </button>
+                  <section
+                    popover
+                    id={`product-${product.slug}`}
+                    aria-labelledby={`name-${product.slug}`}
+                  >
+                    <h2 id={`name-${product.slug}`}>{product.name}</h2>
+                    <div class="extras">
                       {product.image && (
                         <button
                           type="button"
                           class="quiet-link"
-                          popovertarget={`photo-${i}`}
+                          popovertarget={`photo-${product.slug}`}
                         >
                           See photo
                         </button>
                       )}
-                      <h3 class="group-name">This product</h3>
-                      <OfferList offers={product.offers} />
-                      {product.alternatives.length > 0 && (
-                        <>
-                          <h3 class="group-name">Alternatives</h3>
-                          <OfferList
-                            offers={product.alternatives}
-                            alternatives
-                          />
-                        </>
-                      )}
                       <button
                         type="button"
-                        class="pill"
-                        popovertarget={`product-${i}`}
-                        popovertargetaction="hide"
+                        class="copy"
+                        data-icon="share"
+                        title="Copy link"
                       >
-                        Close
-                      </button>
-                      {product.image && (
-                        <section
-                          popover
-                          class="photo"
-                          id={`photo-${i}`}
-                          aria-label={`Photo of ${product.name}`}
-                        >
-                          {/* A lazy image in a closed popover only downloads when it opens. */}
-                          <img
-                            src={product.image}
-                            alt={product.name}
-                            loading="lazy"
-                            referrerpolicy="no-referrer"
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path
+                            class="share"
+                            d="M12 15V3M8 7l4-4 4 4M8 11H5v10h14V11h-3"
                           />
-                          <button
-                            type="button"
-                            class="pill"
-                            popovertarget={`photo-${i}`}
-                            popovertargetaction="hide"
-                          >
-                            Close
-                          </button>
-                        </section>
-                      )}
-                    </section>
-                  </li>
-                );
-              })}
+                          <path class="done" d="M5 13l5 5L19 7" />
+                          <path class="failed" d="M6 6l12 12M18 6L6 18" />
+                        </svg>
+                        <span class="copy-text" aria-live="polite">
+                          Copy link
+                        </span>
+                      </button>
+                    </div>
+                    <h3 class="group-name">This product</h3>
+                    <OfferList offers={product.offers} />
+                    {product.alternatives.length > 0 && (
+                      <>
+                        <h3 class="group-name">Alternatives</h3>
+                        <OfferList offers={product.alternatives} alternatives />
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      class="pill"
+                      popovertarget={`product-${product.slug}`}
+                      popovertargetaction="hide"
+                    >
+                      Close
+                    </button>
+                    {product.image && (
+                      <section
+                        popover
+                        class="photo"
+                        id={`photo-${product.slug}`}
+                        aria-label={`Photo of ${product.name}`}
+                      >
+                        {/* A lazy image in a closed popover only downloads when it opens. */}
+                        <img
+                          src={product.image}
+                          alt={product.name}
+                          loading="lazy"
+                          referrerpolicy="no-referrer"
+                        />
+                        <button
+                          type="button"
+                          class="pill"
+                          popovertarget={`photo-${product.slug}`}
+                          popovertargetaction="hide"
+                        >
+                          Close
+                        </button>
+                      </section>
+                    )}
+                  </section>
+                </li>
+              ))}
             </ul>
             <p class="title" id={`group-${tagOf(group.name)}`}>
               {group.name}
@@ -289,16 +304,99 @@ function shopTagsOf(product: (typeof products)[number]) {
   const header = find<HTMLElement>("header");
   const groups = document.querySelectorAll<HTMLElement>(".group");
   const tags = document.querySelectorAll<HTMLAnchorElement>("a.tag");
+  const copyButtons = document.querySelectorAll<HTMLButtonElement>(".copy");
   const pickers = document.querySelectorAll<HTMLDetailsElement>(".pick");
 
   let limit = step;
 
-  // picked returns the category or shop in the address, like "#makeup" or
-  // "#shop-boots", or "#all".
-  function picked() {
-    const known = [...tags].some((tag) => tag.hash === location.hash);
+  // The category or shop last in the address, like "#makeup" or "#shop-boots",
+  // or "" for none. It stays while a product's own link is in the address.
+  let filter = "";
 
-    return known ? location.hash : "#all";
+  // Whether the page changed size while a pop-up was open.
+  let needsFit = false;
+
+  // picked returns the category or shop picked, or "#all".
+  function picked() {
+    return filter || "#all";
+  }
+
+  // readFilter sets filter from the address.
+  function readFilter() {
+    const known = [...tags].some((tag) => tag.hash === location.hash);
+    filter = known ? location.hash : "";
+  }
+
+  // linkOf returns a product's own link, like "#coach-crosby-backpack".
+  function linkOf(product: HTMLElement) {
+    return `#${product.dataset.slug}`;
+  }
+
+  // popupOf returns the pop-up with a product's offers.
+  function popupOf(product: HTMLElement) {
+    return product.querySelector<HTMLElement>("[popover]");
+  }
+
+  // openLinked opens the product in the address, if there is one. It clears the
+  // search and shows enough products to include it, as a hidden one can't open.
+  function openLinked() {
+    const all = [...products];
+    const at = all.findIndex((product) => linkOf(product) === location.hash);
+    if (at === -1 || filter) return;
+
+    query.value = "";
+    limit = Math.max(step, at + 1);
+    show();
+    popupOf(all[at])?.showPopover();
+  }
+
+  // markAddress puts a product's link in the address when its pop-up opens, and
+  // the category or shop back when it closes.
+  function markAddress(event: ToggleEvent) {
+    const popup = event.currentTarget as HTMLElement;
+    const product = popup.closest<HTMLElement>(".product");
+    if (!product) return;
+
+    const link = linkOf(product);
+    const page = location.pathname + location.search;
+
+    if (event.newState === "open") {
+      history.replaceState(null, "", link);
+    } else if (location.hash === link) {
+      history.replaceState(null, "", page + filter);
+    }
+
+    if (needsFit) fitPage();
+  }
+
+  // copyLink copies the open product's link, which is the page's address, and
+  // shows on its button whether that worked.
+  async function copyLink(event: MouseEvent) {
+    const button = event.currentTarget as HTMLButtonElement;
+
+    try {
+      await navigator.clipboard.writeText(location.href);
+      markCopy(button, "done", "Link copied");
+    } catch {
+      markCopy(button, "failed", "Couldn't copy the link");
+    }
+
+    setTimeout(markCopy, 2000, button, "share", "Copy link");
+  }
+
+  // markCopy sets a copy button's icon, and its words for screen readers.
+  function markCopy(button: HTMLButtonElement, icon: string, words: string) {
+    const text = button.querySelector(".copy-text");
+
+    button.dataset.icon = icon;
+    if (text) text.textContent = words;
+  }
+
+  // followAddress shows what the address asks for.
+  function followAddress() {
+    readFilter();
+    showFromStart();
+    openLinked();
   }
 
   // isShop says whether a shop is picked, not a category.
@@ -386,6 +484,13 @@ function shopTagsOf(product: (typeof products)[number]) {
       const column = columnFor(group, columns);
       column.append(group);
     }
+  }
+
+  // fitPage lays the loops out again for a new page size. Moving a loop closes a
+  // pop-up in it, so with one open it waits for markAddress to call it again.
+  function fitPage() {
+    needsFit = document.querySelector(":popover-open") !== null;
+    if (!needsFit) relayout();
   }
 
   // markPicker closes a menu, and names its button after what's picked in it,
@@ -484,12 +589,20 @@ function shopTagsOf(product: (typeof products)[number]) {
   scene.addEventListener("click", switchScene);
   query.addEventListener("input", showFromStart);
   more.addEventListener("click", showMore);
-  addEventListener("hashchange", showFromStart);
-  addEventListener("resize", relayout);
+  addEventListener("hashchange", followAddress);
+  addEventListener("resize", fitPage);
   new IntersectionObserver(markStuck).observe(header);
   addEventListener("click", closeMenus);
 
-  show();
+  for (const product of products) {
+    popupOf(product)?.addEventListener("toggle", markAddress);
+  }
+
+  for (const button of copyButtons) {
+    button.addEventListener("click", copyLink);
+  }
+
+  followAddress();
 </script>
 
 <style>
@@ -931,9 +1044,67 @@ function shopTagsOf(product: (typeof products)[number]) {
     text-wrap: balance;
   }
 
+  .extras {
+    position: relative;
+    width: fit-content;
+    margin: 0.25rem auto 0;
+  }
+
+  /* The share icon hangs off the side of See photo, which stays centred. With no
+     photo, the icon is centred itself. */
+  .quiet-link + .copy {
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    translate: 0 -50%;
+  }
+
+  .copy {
+    padding: 0.5rem;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--line); /* faint, until it is pointed at or used */
+  }
+
+  .copy:hover,
+  .copy:focus-visible,
+  .copy:not([data-icon="share"]) {
+    color: var(--soft-ink);
+  }
+
+  .copy svg {
+    display: block;
+    width: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .copy path {
+    display: none;
+  }
+
+  .copy[data-icon="share"] .share,
+  .copy[data-icon="done"] .done,
+  .copy[data-icon="failed"] .failed {
+    display: inline;
+  }
+
+  /* Only screen readers get the icon's words. */
+  .copy-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* See photo sits quietly under the product's name. */
   .quiet-link {
-    margin-top: 0.25rem;
     padding: 0;
     border: 0;
     background: none;

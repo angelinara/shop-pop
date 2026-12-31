@@ -48,7 +48,7 @@ func TestBuild(t *testing.T) {
 		{ID: "cultbeauty", Name: "Cult Beauty"},
 		{ID: "johnlewis", Name: "John Lewis"},
 	}
-	balm := product.Product{Name: "Balm", Category: "Skincare", Image: "https://img.test/balm.jpg", Offers: []product.Offer{
+	balm := product.Product{Name: "Lip Balm", Category: "Skincare", Image: "https://img.test/balm.jpg", Offers: []product.Offer{
 		screenshot("boots", 1100),
 		fetched("asos", 0),
 		fetched("cultbeauty", 960),
@@ -59,7 +59,7 @@ func TestBuild(t *testing.T) {
 
 	// Cult Beauty is the lowest, because John Lewis sells a different product.
 	// Each group runs cheapest first, with no price last.
-	want := []Product{{Name: "Balm", Start: "Balm", Category: "Skincare", Image: "https://img.test/balm.jpg", Price: "£9.60",
+	want := []Product{{Name: "Lip Balm", Slug: "lip-balm", Start: "Lip Balm", Category: "Skincare", Image: "https://img.test/balm.jpg", Price: "£9.60",
 		Offers: []Offer{
 			{Shop: "Cult Beauty", Price: "£9.60", Lowest: true, URL: "https://cultbeauty.test", Checked: "14-12-2026"},
 			{Shop: "Boots", Price: "£11.00", Note: "From your screenshot", Checked: "14-12-2026"},
